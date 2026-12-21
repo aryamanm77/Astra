@@ -925,11 +925,11 @@ static void talk(App *a) {
         a->source = false;
     }
     if (a->notes) {
-        tile(100, 90, 536, 76, PANEL);
-        label(a, 116, 103, 16, F("Show %s. Discuss src/%s.c.", presets[scene[n]], file[n]), TEXT);
-        label(a, 116, 131, 15,
-              F("Target %d seconds. Use C source for a longer explanation.", n < 12 ? 25 : 24),
-              BLUE2);
+        tile(100, 90, 735, 120, PANEL);
+        label(a, 116, 100, 16, F("Say: %s", cue[n]), TEXT);
+        label(a, 116, 125, 15, F("Show: %s. Discuss src/%s.c.", presets[scene[n]], file[n]), BLUE2);
+        label(a, 116, 150, 15, "Ask: Is this real data? No. The district is simulated in C.", MUTED);
+        label(a, 116, 175, 15, "Run demonstration resets the current city. Explain the visible state.", MUTED);
     }
     if (a->source) {
         rect(88, 74, W - 102, H - 277, NAV);
@@ -973,16 +973,19 @@ static void startup(App *a) {
     label(a, x - 70, y + 104, 14, "Click to skip", MUTED);
 }
 void ui(App *a) {
+    suppress_ui_input(a->learnMode && GetMouseY() >= H - 264 && GetMouseX() >= 76);
     if (a->elapsed < 1.35f && !a->reduced) {
         if (left_press() || GetKeyPressed())
             a->elapsed = 2;
         startup(a);
+        suppress_ui_input(false);
         return;
     }
     if (a->hidden) {
         if (IsCursorOnScreen() && hit(W - 165, 0, 165, 52) &&
             button(a, W - 155, 15, 140, "Restore UI    H", false))
             a->hidden = false;
+        suppress_ui_input(false);
         return;
     }
     City *c = a->c;
@@ -1170,5 +1173,11 @@ void ui(App *a) {
         int n = width(a, 16, a->message) + 40;
         tile(W / 2 - n / 2, 75, n, 38, RGB(0x174565));
         label(a, W / 2 - n / 2 + 20, 85, 16, a->message, WHITE);
+    }
+    suppress_ui_input(false);
+    if (a->learnMode) learning_ui(a);
+    else if (!a->present && !a->hidden && a->page == 0 && button(a, 540, H - 202, 125, "Learn ASTRA", false)) {
+        a->learnMode = 1;
+        a->learnStep = 0;
     }
 }

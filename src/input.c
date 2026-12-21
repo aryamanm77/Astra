@@ -8,6 +8,10 @@
 static GLFWmousebuttonfun rayMouse;
 static GLFWkeyfun rayKey;
 static bool down, pressed[GLFW_KEY_LAST + 1];
+static bool uiSuppressed;
+void suppress_ui_input(bool value) {
+    uiSuppressed = value;
+}
 bool can_scale(void) {
     GLFWwindow *window = glfwGetCurrentContext();
     return window &&
@@ -52,7 +56,7 @@ void bind_input(void) {
     }
 }
 bool left_press(void) {
-    return down || IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    return !uiSuppressed && (down || IsMouseButtonPressed(MOUSE_BUTTON_LEFT));
 }
 bool key_press(int key) {
     return (key >= 0 && key <= GLFW_KEY_LAST && pressed[key]) || IsKeyPressed(key);

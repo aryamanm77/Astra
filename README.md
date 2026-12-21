@@ -8,6 +8,8 @@ ASTRA models one fictional district in native C17. A directed road graph connect
 
 The [rendering upgrade](docs/rendering.md) includes the current measurements, visual comparisons and hardware fallbacks. Try **C** three times from the initial camera for the street view. In **Setup**, choose Rain and an evening start hour for reflected storefronts. **H** hides or restores the controls. The bundled academic report and slides retain their original screenshots and measurements from the first release.
 
+Press **G** or click **Learn ASTRA** to open the guided tour, live event viewer and offline viva practice. Start reading [Project explained](PROJECT_EXPLAINED.md) and the [Beginner guide](BEGINNER_GUIDE.md). The printable [flowchart](SYSTEM_FLOWCHART.pdf) and [quick reference](PROJECT_QUICK_REFERENCE.pdf) accompany the guides.
+
 ## Launch on Windows
 
 1. Download **ASTRA.exe** from the latest release and double-click it. The Windows executable contains the fonts, shaders, textures and presentation source listings needed by the graphical application. Use the space bar to pause, the period key to advance 100 ms and **Talk** for the guided presentation. Close the window with its title-bar X or Alt+F4.

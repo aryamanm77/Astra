@@ -1,0 +1,16 @@
+# Data structures explained
+
+A data structure is a way to arrange information so that a program can do useful work. In the DSA laboratory select Live engine to inspect current data or Practice copy for safe experiments. A structure need not support every operation in the same way. Sorting applies to arrays, while traversing means visiting entries.
+
+| Structure | Everyday picture and use in ASTRA | Add, remove, search and visit | Typical cost |
+|---|---|---|---|
+| Array | Numbered shelf. Holds values, case records and sorting snapshots. | `insert` and `erase` shift elements. `find` scans or uses binary search on sorted input. A loop visits elements. Five sorts are available. | Index O(1), insert/delete O(n), linear search O(n), binary search O(log n) on sorted data, storage O(n). |
+| Stack | Stack of plates. Configuration undo remembers the latest edit. | `push`, `peek` and `pop` operate at the top. To search or visit, inspect stored array entries. Sorting is not used for stack ordering. | Top operations O(1), storage O(n). |
+| Circular FIFO queue | People waiting at a counter. Road lanes and hospital waiting lines preserve arrival order. | `enqueue` adds at rear and `dequeue` takes front. `item` visits by offset and `remove_item` scans for an arbitrary value. No sorting is needed. | End operations O(1), arbitrary removal O(n), storage O(n). |
+| Binary heap | An emergency desk ordered by severity. Smaller key is served first, with arrival sequence for ties. | `offer` inserts, `extract` removes minimum, and `rekey` searches then repairs order. Iterate the array to inspect; its array is not globally sorted. | Insert/extract O(log n), rekey O(n), storage O(n). |
+| Doubly linked registry | A chain of numbered lockers. Each slot records previous and next handles for active vehicles. | `add` and `drop` update the chain and indexes. `lookup` searches the hash. Follow next handles to traverse. A known link splice is O(1), while complete add/drop can scan. | O(n) worst-case add/drop, O(n) storage. |
+| Binary search tree | A branching index. Smaller IDs go left and larger IDs right. | `add`, `drop`, `bst` and `walk` handle insertion, deletion, lookup and traversals. Inorder visits sorted IDs. | O(h), worst O(n) because it is not balanced, O(n) storage. |
+| Hash table | A numbered set of pigeonholes for finding a vehicle ID. | `lookup` uses linear probing. `add` and `drop` update it and tombstones preserve probe chains. Iterate occupied slots to visit. It is not an ordering structure. | Expected O(1) under suitable load, O(n) worst, fixed 521 slots. |
+| Directed graph | A map with arrows. Junctions are vertices and roads are directed edges. | `vertex` and `connect_road` insert. `disconnect` removes an empty road. `edge` searches outgoing roads. `explore` runs BFS or DFS. `route` finds a weighted path. | BFS/DFS O(V+E). Dijkstra distance phase O((V+E) log E), O(V+E) storage. Path construction can add O(V squared). |
+
+Sorting methods live in `src/algorithms.c`. Bubble, selection and insertion can take O(n squared). Merge takes O(n log n) time and O(n) temporary space. This quicksort has O(n squared) worst time and recursion space up to O(n). The teaching trace records at most 256 comparisons or swaps. See `src/ds.c`, `src/algorithms.c` and the [source walkthrough](C_CODE_WALKTHROUGH.md).

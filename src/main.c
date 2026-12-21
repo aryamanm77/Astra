@@ -79,6 +79,10 @@ static void controls(App *a, float dt) {
         }
         if (key_press(KEY_L))
             a->page = 11;
+        if (key_press(KEY_G)) {
+            a->learnMode = a->learnMode ? 0 : 1;
+            a->learnStep = 0;
+        }
         if (key_press(KEY_RIGHT) && a->present)
             a->slide = (a->slide + 1) % 22;
         if (key_press(KEY_LEFT) && a->present)
@@ -531,15 +535,29 @@ int main(int argc, char **argv) {
                        a->resolution.scaled ? 70 : 100, 25 / (GetTime() - stamp));
                 TakeScreenshot("orbit.png");
                 break;
+            case 211:
+                a->hidden=false; a->page=0; a->present=false; a->learnMode=1; a->learnStep=0;
+                break;
+            case 214:
+                TakeScreenshot("learn-tour.png");
+                a->learnMode=2; a->learnFollow=true;
+                break;
+            case 217:
+                TakeScreenshot("learn-events.png");
+                a->learnMode=3; a->quizIndex=0; a->quizAnswer=2;
+                break;
+            case 220:
+                TakeScreenshot("learn-viva.png");
+                break;
             }
         }
         clear_input();
         EndDrawing();
         a->frame++;
-        if (capture && a->frame == (shortRun ? 174 : 212))
+        if (capture && a->frame == (shortRun ? 174 : 222))
             break;
     }
-    if (capture && a->frame != (shortRun ? 174 : 212))
+    if (capture && a->frame != (shortRun ? 174 : 222))
         result = 5;
     printf("ASTRA: %d frames, %d static triangles, %d cached frames, %d cache rebuilds\n", a->frame,
            a->world.triangles, a->world.background.hits, a->world.background.misses);

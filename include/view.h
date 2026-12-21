@@ -76,6 +76,8 @@ typedef struct {
     Array values;
     SortTrace sorting;
     int check;
+    int learnMode, learnStep, learnEvent, quizIndex, quizAnswer, learnLastLog;
+    bool learnTechnical, learnFollow, learnReplay;
 } App;
 static inline Vector3 node_pos(int n) {
     return V((n % 5 - 2) * 100, 0, (n / 5 - 2) * 100);
@@ -88,6 +90,8 @@ void build_world(World *w, const City *c);
 void unload_world(World *w);
 void render(App *a);
 void ui(App *a);
+void learning_ui(App *a);
+void suppress_ui_input(bool value);
 void bind_input(void);
 bool can_scale(void);
 void clear_input(void);

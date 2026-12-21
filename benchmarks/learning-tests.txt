@@ -1,0 +1,16 @@
+Internal ctest changing into directory: D:/Astra/build
+Test project D:/Astra/build
+    Start 1: structures
+1/5 Test #1: structures .......................   Passed    0.04 sec
+    Start 2: integration
+2/5 Test #2: integration ......................   Passed    0.65 sec
+    Start 3: academic_demo
+3/5 Test #3: academic_demo ....................   Passed    0.07 sec
+    Start 4: scenario_tests
+4/5 Test #4: scenario_tests ...................   Passed    1.97 sec
+    Start 5: learning_tests
+5/5 Test #5: learning_tests ...................   Passed    0.46 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   3.24 sec
