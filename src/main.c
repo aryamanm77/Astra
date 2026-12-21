@@ -1,0 +1,453 @@
+#include "view.h"
+#include "rlgl.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+void info(App *a, const char *s) {
+    snprintf(a->message, sizeof a->message, "%s", s);
+    a->notice = 3;
+}
+void focus(App *a, int n) {
+    a->node = n;
+    a->orbit.target = node_pos(n);
+    a->road = a->c->g.head[n];
+    a->orbit.mode = 0;
+}
+void reset(App *a, int preset) {
+    init(a->c, a->seed, preset);
+    a->vehicle = 0;
+    a->incident = 0;
+    a->op = 0;
+    a->paused = false;
+    a->alpha = 0;
+    focus(a, 12);
+    a->orbit = (Orbit){.yaw = .76f, .pitch = .72f, .dist = 71};
+    info(a, presets[preset]);
+}
+static void controls(App *a, float dt) {
+    Orbit *o = &a->orbit;
+    City *c = a->c;
+    if (!a->search) {
+        if (key_press(KEY_SPACE))
+            a->paused = !a->paused;
+        if (key_press(KEY_PERIOD)) {
+            a->paused = true;
+            step(c);
+        }
+        if (key_press(KEY_R))
+            reset(a, c->preset);
+        if (key_press(KEY_H))
+            a->hidden = !a->hidden;
+        if (key_press(KEY_F11))
+            ToggleBorderlessWindowed();
+        if (key_press(KEY_HOME)) {
+            focus(a, 12);
+            *o = (Orbit){.yaw = .76f, .pitch = .72f, .dist = 71};
+        }
+        if (key_press(KEY_B))
+            a->bookmark = *o;
+        if (key_press(KEY_V) && a->bookmark.dist)
+            *o = a->bookmark;
+        if (key_press(KEY_C))
+            o->mode = (o->mode + 1) % 7;
+        if (key_press(KEY_O))
+            a->overlay = !a->overlay;
+        if (key_press(KEY_F))
+            a->search = true;
+        if (key_press(KEY_ESCAPE)) {
+            a->page = 0;
+            a->present = false;
+            a->hidden = false;
+            a->source = false;
+        }
+        if (key_press(KEY_P)) {
+            a->present = !a->present;
+            a->slideTime = 0;
+        }
+        if (key_press(KEY_L))
+            a->page = 11;
+        if (key_press(KEY_RIGHT) && a->present)
+            a->slide = (a->slide + 1) % 22;
+        if (key_press(KEY_LEFT) && a->present)
+            a->slide = (a->slide + 21) % 22;
+        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+            o->mode = 0;
+            Vector2 d = GetMouseDelta();
+            o->yaw += d.x * .006f * a->sensitivity;
+            o->pitch = Clamp(o->pitch + d.y * .005f * a->sensitivity, .09f, 1.56f);
+        }
+        if (!a->source && (GetMouseX() < GetScreenWidth() - 344 || a->page == 0))
+            o->dist = Clamp(o->dist * powf(.88f, GetMouseWheelMove()), 15, 650);
+        float x = (IsKeyDown(KEY_D) - IsKeyDown(KEY_A)) * dt * o->dist,
+              z = (IsKeyDown(KEY_S) - IsKeyDown(KEY_W)) * dt * o->dist;
+        if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)) {
+            Vector2 d = GetMouseDelta();
+            x = -d.x * o->dist * .001f;
+            z = -d.y * o->dist * .001f;
+        }
+        o->target.x = Clamp(o->target.x + x * cosf(o->yaw) + z * sinf(o->yaw), -200, 200);
+        o->target.z = Clamp(o->target.z + z * cosf(o->yaw) - x * sinf(o->yaw), -200, 200);
+    }
+    if (o->mode == 5 && !a->reduced)
+        o->yaw += dt * .12f;
+    Vector3 target = o->target;
+    float pitch = o->pitch, dist = o->dist;
+    if (o->mode == 1)
+        pitch = 1.569f;
+    if (o->mode == 2) {
+        pitch = .614f;
+    }
+    if (o->mode == 3) {
+        pitch = .1f;
+        dist = 20;
+    }
+    if (o->mode == 4) {
+        int p = lookup(&c->fleet, a->vehicle);
+        if (p)
+            target = vehicle_pos(c, p, a->alpha, NULL);
+        else
+            o->mode = 0;
+    }
+    if (o->mode == 6)
+        target = node_pos(c->cases[a->incident].node);
+    a->camera = (Camera){Vector3Add(target, V(sinf(o->yaw) * cosf(pitch) * dist, sinf(pitch) * dist,
+                                              cosf(o->yaw) * cosf(pitch) * dist)),
+                         target, V(0, 1, 0), o->mode == 2 ? dist * .84f : 44,
+                         o->mode == 2 ? CAMERA_ORTHOGRAPHIC : CAMERA_PERSPECTIVE};
+}
+// Hysteresis prevents rapid switching as the load changes. Only the city
+// pass is resampled. Labels, text and pointer coordinates stay native.
+static void draw_city(App *a) {
+    Resolution *r = &a->resolution;
+    if (r->mode)
+        r->scaled = r->mode == 2;
+    else if (!IsWindowMinimized() && GetFrameTime() < .5f) {
+        r->seconds += GetFrameTime();
+        r->frames++;
+        if (r->seconds >= (r->scaled ? 4.f : 1.5f)) {
+            float fps = r->frames / r->seconds;
+            if (fps < 26)
+                r->scaled = true;
+            else if (fps > 53)
+                r->scaled = false;
+            r->frames = 0;
+            r->seconds = 0;
+        }
+    }
+    int w = GetScreenWidth() * 7 / 10, h = GetScreenHeight() * 7 / 10;
+    if (!r->scaled || r->failed || w <= 0 || h <= 0) {
+        r->scaled = false;
+        render(a);
+        return;
+    }
+    if (r->target.texture.width != w || r->target.texture.height != h) {
+        if (r->target.id)
+            UnloadRenderTexture(r->target);
+        r->target = LoadRenderTexture(w, h);
+        if (!IsRenderTextureValid(r->target) || !rlFramebufferComplete(r->target.id)) {
+            r->failed = true;
+            r->scaled = false;
+            render(a);
+            return;
+        }
+        SetTextureFilter(r->target.texture, TEXTURE_FILTER_BILINEAR);
+    }
+    BeginTextureMode(r->target);
+    render(a);
+    EndTextureMode();
+    rlDisableColorBlend();
+    DrawTexturePro(r->target.texture, (Rectangle){0, 0, w, -h},
+                   (Rectangle){0, 0, GetScreenWidth(), GetScreenHeight()}, PT(0, 0), 0, WHITE);
+    rlDrawRenderBatchActive();
+    rlEnableColorBlend();
+}
+int main(int argc, char **argv) {
+    App *a = calloc(1, sizeof *a);
+    if (!a)
+        return 1;
+    a->c = calloc(1, sizeof(City));
+    a->practice = calloc(1, sizeof(City));
+    if (!a->c || !a->practice) {
+        free(a->c);
+        free(a->practice);
+        free(a);
+        return 1;
+    }
+    a->quality = 2;
+    a->speed = 1;
+    a->overlay = true;
+    a->seed = 42;
+    a->dest = 18;
+    a->origin = 6;
+    a->severity = 4;
+    a->sensitivity = 1;
+    bool capture = argc > 1 && !strcmp(argv[1], "--capture");
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+    InitWindow(1440, 810, "ASTRA    /    Meridian District");
+    if (!IsWindowReady()) {
+        free(a->practice);
+        free(a->c);
+        free(a);
+        return 2;
+    }
+    bind_input();
+    a->resolution.failed = !can_scale();
+    if (capture)
+        a->resolution.mode = 1;
+    SetWindowMinSize(1100, 680);
+    if (!capture && (GetMonitorWidth(GetCurrentMonitor()) < 1440 ||
+                     GetMonitorHeight(GetCurrentMonitor()) < 850)) {
+        SetWindowSize((int)fmaxf(1100, GetMonitorWidth(GetCurrentMonitor()) - 48),
+                      (int)fmaxf(680, GetMonitorHeight(GetCurrentMonitor()) - 86));
+        SetWindowPosition(16, 28);
+    }
+    SetExitKey(KEY_NULL);
+    SetTargetFPS(60);
+    if (!FileExists("shaders/district.vs"))
+        ChangeDirectory(GetApplicationDirectory());
+    if (!capture) {
+        FILE *prefs = fopen("settings.ast", "r");
+        if (prefs) {
+            int q, m, e, scale = 0;
+            char line[80];
+            if (fgets(line, sizeof line, prefs) &&
+                sscanf(line, "PREF1 %1d %1d %1d %1d", &q, &m, &e, &scale) >= 3 && q <= 5 &&
+                m <= 1 && e <= 1) {
+                if (scale <= 2)
+                    a->resolution.mode = scale;
+                a->quality = q;
+                a->reduced = m != 0;
+                a->overlay = e != 0;
+            }
+            fclose(prefs);
+        }
+    }
+    reset(a, 0);
+    init(a->practice, 8, 5);
+    a->notice = 0;
+    a->font = LoadFontEx("assets/plex.ttf", 32, NULL, 0);
+    a->bold =
+        LoadFontEx(FileExists("C:/Windows/Fonts/segoeuib.ttf") ? "C:/Windows/Fonts/segoeuib.ttf"
+                                                               : "assets/plex.ttf",
+                   36, NULL, 0);
+    SetTextureFilter(a->font.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(a->bold.texture, TEXTURE_FILTER_BILINEAR);
+    build_world(&a->world, a->c);
+    double stamp = GetTime();
+    while (!WindowShouldClose()) {
+        float frame = GetFrameTime();
+        if (frame > 0)
+            a->meanFrame = a->meanFrame > 0 ? a->meanFrame * .92f + frame * .08f : frame;
+        float dt = Clamp(GetFrameTime(), 0, .25f);
+        a->elapsed += dt;
+        a->notice -= dt;
+        if (capture) {
+            dt = 1.f / 30;
+            a->elapsed = 4;
+        }
+        controls(a, dt);
+        double start = GetTime();
+        if (!a->paused)
+            a->alpha += dt * HZ * a->speed;
+        while (a->alpha >= 1) {
+            step(a->c);
+            a->alpha -= 1;
+            if (a->c->limit && a->c->tick >= a->c->limit * 10) {
+                a->paused = true;
+                a->alpha = 0;
+                break;
+            }
+        }
+        a->ms = (float)((GetTime() - start) * 1000);
+        BeginDrawing();
+        draw_city(a);
+        ui(a);
+        if (key_press(KEY_F9)) {
+            rlDrawRenderBatchActive();
+            TakeScreenshot("astra-view.png");
+        }
+        if (capture) {
+            rlDrawRenderBatchActive();
+            switch (a->frame) {
+            case 6:
+                TakeScreenshot("overview.png");
+                break;
+            case 9:
+                a->page = 11;
+                a->lab = 6;
+                a->entry = 4;
+                break;
+            case 11:
+                TakeScreenshot("lab.png");
+                break;
+            case 12:
+                a->page = 2;
+                SetWindowSize(1280, 720);
+                break;
+            case 15:
+                TakeScreenshot("traffic.png");
+                break;
+            case 16:
+                reset(a, 4);
+                focus(a, 11);
+                a->page = 5;
+                a->kind = FIRE;
+                command(a->c, HOUR, 0, 19, 0);
+                a->notice = 0;
+                for (int j = 0; j < 120; j++)
+                    step(a->c);
+                break;
+            case 19:
+                TakeScreenshot("fire.png");
+                break;
+            case 20:
+                a->present = true;
+                a->slide = 13;
+                break;
+            case 22:
+                TakeScreenshot("talk.png");
+                break;
+            case 24:
+                a->present = false;
+                a->page = 0;
+                reset(a, 1);
+                a->quality = 1;
+                a->notice = 0;
+                stamp = GetTime();
+                break;
+            case 74:
+                printf("ASTRA: performance %.1f fps at %dx%d\n", 50 / (GetTime() - stamp),
+                       GetScreenWidth(), GetScreenHeight());
+                TakeScreenshot("rush.png");
+                break;
+            case 75:
+                a->quality = 2;
+                command(a->c, HOUR, 0, 22, 0);
+                command(a->c, WEATHER, 0, 3, 0);
+                break;
+            case 78:
+                TakeScreenshot("night.png");
+                break;
+            case 79:
+                reset(a, 9);
+                a->notice = 0;
+                a->page = 7;
+                a->orbit = (Orbit){.mode = 1, .dist = 640};
+                break;
+            case 82:
+                TakeScreenshot("navigation.png");
+                break;
+            case 83:
+                a->page = 4;
+                focus(a, 6);
+                a->orbit.dist = 108;
+                a->orbit.yaw = .7f;
+                a->orbit.pitch = .82f;
+                break;
+            case 86:
+                TakeScreenshot("medical.png");
+                break;
+            case 87:
+                a->page = 11;
+                a->lab = 2;
+                a->sandbox = true;
+                break;
+            case 90:
+                TakeScreenshot("priority.png");
+                break;
+            case 91:
+                a->page = 0;
+                a->sandbox = false;
+                reset(a, 1);
+                a->notice = 0;
+                for (int i = 0; i < 1100; i++)
+                    step(a->c);
+                break;
+            case 94:
+                TakeScreenshot("history.png");
+                break;
+            case 95:
+                a->page = 10;
+                break;
+            case 98:
+                TakeScreenshot("analytics.png");
+                break;
+            case 99:
+                a->page = 0;
+                a->hidden = true;
+                reset(a, 0);
+                a->elapsed = 5;
+                break;
+            case 102:
+                TakeScreenshot("district.png");
+                break;
+            case 103:
+                a->hidden = false;
+                a->page = 12;
+                break;
+            case 106:
+                TakeScreenshot("scenario.png");
+                break;
+            case 107:
+                a->page = 11;
+                a->lab = 1;
+                a->entry = 0;
+                a->road = edge(&a->c->g, 11, 12);
+                break;
+            case 110:
+                TakeScreenshot("queue.png");
+                break;
+            case 112:
+                reset(a, 1);
+                a->page = 0;
+                a->quality = 1;
+                a->notice = 0;
+                a->resolution.mode = 2;
+                break;
+            case 115:
+                reset(a, 1);
+                a->notice = 0;
+                stamp = GetTime();
+                break;
+            case 165:
+                printf("ASTRA: scene %d%% %.1f fps at %dx%d\n", a->resolution.scaled ? 70 : 100,
+                       50 / (GetTime() - stamp), GetScreenWidth(), GetScreenHeight());
+                TakeScreenshot("scaled.png");
+                a->page = 15;
+                break;
+            case 168:
+                TakeScreenshot("settings.png");
+                SetWindowSize(1200, 700);
+                break;
+            case 172:
+                TakeScreenshot("resized.png");
+                break;
+            }
+        }
+        clear_input();
+        EndDrawing();
+        a->frame++;
+        if (capture && a->frame == 174)
+            break;
+    }
+    printf("ASTRA: %d frames, %d static triangles\n", a->frame, a->world.triangles);
+    if (!capture) {
+        FILE *prefs = fopen("settings.ast", "w");
+        if (prefs) {
+            fprintf(prefs, "PREF1 %d %d %d %d\n", a->quality, a->reduced, a->overlay,
+                    a->resolution.mode);
+            fclose(prefs);
+        }
+    }
+    if (a->resolution.target.id)
+        UnloadRenderTexture(a->resolution.target);
+    unload_world(&a->world);
+    UnloadFont(a->font);
+    UnloadFont(a->bold);
+    CloseWindow();
+    free(a->practice);
+    free(a->c);
+    free(a);
+    return 0;
+}

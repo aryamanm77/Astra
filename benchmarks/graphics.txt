@@ -1,0 +1,226 @@
+INFO: Initializing raylib 5.5
+INFO: Platform backend: DESKTOP (GLFW)
+INFO: Supported raylib modules:
+INFO:     > rcore:..... loaded (mandatory)
+INFO:     > rlgl:...... loaded (mandatory)
+INFO:     > rshapes:... loaded (optional)
+INFO:     > rtextures:. loaded (optional)
+INFO:     > rtext:..... loaded (optional)
+INFO:     > rmodels:... loaded (optional)
+INFO:     > raudio:.... loaded (optional)
+INFO: DISPLAY: Device initialized successfully
+INFO:     > Display size: 1600 x 900
+INFO:     > Screen size:  1440 x 810
+INFO:     > Render size:  1440 x 810
+INFO:     > Viewport offsets: 0, 0
+INFO: GLAD: OpenGL extensions loaded successfully
+INFO: GL: Supported extensions count: 112
+INFO: GL: OpenGL device information:
+INFO:     > Vendor:   Intel
+INFO:     > Renderer: Intel(R) HD Graphics
+INFO:     > Version:  2.1.0 - Build 8.15.10.2900
+INFO:     > GLSL:     1.20  - Intel Build 8.15.10.2900
+INFO: GL: VAO extension detected, VAO functions loaded successfully
+INFO: GL: NPOT textures extension detected, full NPOT textures supported
+INFO: GL: DXT compressed textures supported
+INFO: PLATFORM: DESKTOP (GLFW - Win32): Initialized successfully
+INFO: TEXTURE: [ID 1] Texture loaded successfully (1x1 | R8G8B8A8 | 1 mipmaps)
+INFO: TEXTURE: [ID 1] Default texture loaded successfully
+INFO: SHADER: [ID 1] Vertex shader compiled successfully
+INFO: SHADER: [ID 2] Fragment shader compiled successfully
+INFO: SHADER: [ID 3] Program shader loaded successfully
+INFO: SHADER: [ID 3] Default shader loaded successfully
+INFO: RLGL: Render batch vertex buffers loaded successfully in RAM (CPU)
+INFO: RLGL: Render batch vertex buffers loaded successfully in VRAM (GPU)
+INFO: RLGL: Default OpenGL state initialized successfully
+INFO: TEXTURE: [ID 2] Texture loaded successfully (128x128 | GRAY_ALPHA | 1 mipmaps)
+INFO: FONT: Default font loaded successfully (224 glyphs)
+INFO: SYSTEM: Working Directory: D:\Astra\dist\ASTRA
+INFO: TIMER: Target time per frame: 16.667 milliseconds
+INFO: FILEIO: [assets/plex.ttf] File loaded successfully
+INFO: TEXTURE: [ID 3] Texture loaded successfully (512x256 | GRAY_ALPHA | 1 mipmaps)
+INFO: FONT: Data loaded successfully (32 pixel size | 95 glyphs)
+INFO: FILEIO: [C:/Windows/Fonts/segoeuib.ttf] File loaded successfully
+INFO: TEXTURE: [ID 4] Texture loaded successfully (512x256 | GRAY_ALPHA | 1 mipmaps)
+INFO: FONT: Data loaded successfully (36 pixel size | 95 glyphs)
+INFO: FILEIO: [shaders/district.vs] Text file loaded successfully
+INFO: FILEIO: [shaders/district.fs] Text file loaded successfully
+INFO: SHADER: [ID 4] Vertex shader compiled successfully
+INFO: SHADER: [ID 5] Fragment shader compiled successfully
+INFO: SHADER: [ID 6] Program shader loaded successfully
+INFO: VAO: [ID 2] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 3] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 4] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 5] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 6] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 7] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 8] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 9] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 10] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 11] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 12] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 13] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 14] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 15] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 16] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 17] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 18] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 19] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 20] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 21] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 22] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 23] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 24] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 25] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 26] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 27] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 28] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 29] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 30] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 31] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 32] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 33] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 34] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 35] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 36] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 37] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 38] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 39] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 40] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 41] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 42] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 43] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 44] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 45] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 46] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 47] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 48] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 49] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 50] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 51] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 52] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 53] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 54] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 55] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 56] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 57] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 58] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 59] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 60] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 61] Mesh uploaded successfully to VRAM (GPU)
+INFO: VAO: [ID 62] Mesh uploaded successfully to VRAM (GPU)
+INFO: FILEIO: [D:\Astra\dist\ASTRA/overview.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/overview.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/overview.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/lab.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/lab.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/lab.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/traffic.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/traffic.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/traffic.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/fire.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/fire.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/fire.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/talk.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/talk.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/talk.png] Screenshot taken successfully
+ASTRA: performance 29.7 fps at 1280x720
+INFO: FILEIO: [D:\Astra\dist\ASTRA/rush.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/rush.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/rush.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/night.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/night.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/night.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/navigation.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/navigation.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/navigation.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/medical.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/medical.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/medical.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/priority.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/priority.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/priority.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/history.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/history.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/history.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/analytics.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/analytics.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/analytics.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/district.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/district.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/district.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/scenario.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/scenario.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/scenario.png] Screenshot taken successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/queue.png] File saved successfully
+INFO: FILEIO: [D:\Astra\dist\ASTRA/queue.png] Image exported successfully
+INFO: SYSTEM: [D:\Astra\dist\ASTRA/queue.png] Screenshot taken successfully
+ASTRA: 114 frames, 192458 static triangles
+INFO: VAO: [ID 2] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 3] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 4] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 5] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 6] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 7] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 8] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 9] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 10] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 11] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 12] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 13] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 14] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 15] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 16] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 17] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 18] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 19] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 20] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 21] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 22] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 23] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 24] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 25] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 26] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 27] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 28] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 29] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 30] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 31] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 32] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 33] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 34] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 35] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 36] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 37] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 38] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 39] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 40] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 41] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 42] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 43] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 44] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 45] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 46] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 47] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 48] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 49] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 50] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 51] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 52] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 53] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 54] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 55] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 56] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 57] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 58] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 59] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 60] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 61] Unloaded vertex array data from VRAM (GPU)
+INFO: VAO: [ID 62] Unloaded vertex array data from VRAM (GPU)
+INFO: SHADER: [ID 6] Unloaded shader program data from VRAM (GPU)
+INFO: TEXTURE: [ID 3] Unloaded texture data from VRAM (GPU)
+INFO: TEXTURE: [ID 4] Unloaded texture data from VRAM (GPU)
+INFO: TEXTURE: [ID 2] Unloaded texture data from VRAM (GPU)
+INFO: SHADER: [ID 3] Default shader unloaded successfully
+INFO: TEXTURE: [ID 1] Default texture unloaded successfully
+INFO: Window closed successfully

@@ -1,0 +1,33 @@
+Microsoft (R) COFF/PE Dumper Version 14.44.35228.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file dist\ASTRA\ASTRA.exe
+
+File Type: EXECUTABLE IMAGE
+
+  Image has the following dependencies:
+
+    WINMM.dll
+    KERNEL32.dll
+    USER32.dll
+    GDI32.dll
+    SHELL32.dll
+
+Dump of file dist\ASTRA\academic.exe
+
+File Type: EXECUTABLE IMAGE
+
+  Image has the following dependencies:
+
+    KERNEL32.dll
+
+  Summary
+
+       17000 .data
+        2000 .fptable
+        8000 .pdata
+       50000 .rdata
+        2000 .reloc
+        6000 .rsrc
+       B8000 .text

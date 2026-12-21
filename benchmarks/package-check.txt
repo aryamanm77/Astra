@@ -1,0 +1,16 @@
+ASTRA Windows x64 verification
+
+The initial extracted archive launched from a separate directory. The supplied academic.exe --demo matched benchmarks/academic.txt. Interactive inputs 11 6 2, 6 2 5, 14 1, 16 20 1, 14 1200 and 18 produced a detour, a parseable simulated summary.json at tick 1201 and 80 directed road records in traffic.csv. No network disconnection was forced.
+
+The 29.7 FPS sample in graphics.txt is the earlier run used for the report. Additional trials after input and icon changes yielded 13.5, 23.1 and 24.7 FPS. These prompted scene scaling and frustum culling. An exploratory sample measured 22.1 FPS at full resolution and 31.9 FPS in Eco before precisely aligning the simulation ticks of both intervals.
+
+Final paired trials on Intel HD Graphics, OpenGL 2.1, Performance
+Window 1280 x 720. Both passes use Morning rush at seed 42.
+Each measurement covers 50 frames after scene setup with the same simulation timeline.
+Trial             Full 1280 x 720     Eco 896 x 504     UI
+paired1.txt       28.4 FPS            26.6 FPS          1280 x 720
+paired2.txt       31.1 FPS            30.7 FPS          1280 x 720
+
+Both captures exited successfully after 174 frames. Each created and released a second offscreen target on resize to 1200 x 700. Only the 3D scene is resampled. Results depend on driver and system load. Eco is optional and did not consistently help this GPU. Auto switches only after a slow interval. See docs/engineering.md for details.
+
+The packaged project uses the same C core as the report. benchmarks/tests.txt is the original full test transcript. The sanitizer run covers the 32-bit Windows core and terminal build. It excludes the 3D frontend.
