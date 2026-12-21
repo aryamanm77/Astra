@@ -10,9 +10,8 @@ The [rendering upgrade](docs/rendering.md) includes the current measurements, vi
 
 ## Launch on Windows
 
-1. Extract the entire ASTRA folder to a writable location. Keep the assets, shaders and source folders beside the executables.
-2. Double-click **ASTRA.exe**. Use the space bar to pause, the period key to advance 100 ms and **Talk** for the guided presentation. Close the window with its title-bar X or Alt+F4.
-3. Open **academic.exe** for the numbered menu, or run the commands below in PowerShell inside this folder. The terminal demonstration uses no graphics or external services.
+1. Download **ASTRA.exe** from the latest release and double-click it. The Windows executable contains the fonts, shaders, textures and presentation source listings needed by the graphical application. Use the space bar to pause, the period key to advance 100 ms and **Talk** for the guided presentation. Close the window with its title-bar X or Alt+F4.
+2. Download **academic.exe** for the numbered terminal menu. The optional ZIP contains the project source, documentation and scenarios. Extract it to use these files.
 
 ```powershell
 .\academic.exe --demo

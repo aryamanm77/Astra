@@ -141,10 +141,6 @@ static bool usable(Shader s) {
     return s.id && s.id != rlGetShaderIdDefault();
 }
 static Shader program(const char *vs, const char *fs) {
-    if ((vs && !FileExists(vs)) || !FileExists(fs)) {
-        TraceLog(LOG_WARNING, "ASTRA: Shader source missing for %s, using fallback", fs);
-        return (Shader){0};
-    }
     Shader s = LoadShader(vs, fs);
     if (usable(s))
         return s;

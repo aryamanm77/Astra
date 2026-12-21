@@ -254,8 +254,7 @@ int main(int argc, char **argv) {
     }
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
-    if (!FileExists("shaders/district.vs"))
-        ChangeDirectory(GetApplicationDirectory());
+    install_embedded_assets();
     if (!capture) {
         FILE *prefs = fopen("settings.ast", "r");
         if (prefs) {
@@ -282,10 +281,6 @@ int main(int argc, char **argv) {
                                                                : "C:/Windows/Fonts/segoeui.ttf",
                    36, NULL, 0);
     if (a->bold.texture.id == GetFontDefault().texture.id) a->bold = interface_font(36);
-#ifdef _WIN32
-    if (!capture && (!FileExists("shaders/district.fs") || !FileExists("assets/materials/asphalt_02_diff_1k.jpg")))
-        missing_assets_warning();
-#endif
     SetTextureFilter(a->font.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(a->bold.texture, TEXTURE_FILTER_BILINEAR);
     build_world(&a->world, a->c);
@@ -571,4 +566,3 @@ int main(int argc, char **argv) {
     free(a);
     return result;
 }
-

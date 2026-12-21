@@ -41,6 +41,8 @@ void finish_mesh(Batch *b, bool lit);
 void make_vehicles(World *w);
 void draw_vehicle(App *a, int index, Vector3 pos, float angle, float distance);
 void init_lighting(World *w);
+void install_embedded_assets(void);
+const unsigned char *embedded_asset(const char *path, int *length);
 void prepare_lighting(App *a);
 void free_lighting(World *w);
 bool outside(BoundingBox bounds, Matrix vp);

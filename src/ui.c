@@ -935,20 +935,26 @@ static void talk(App *a) {
         rect(88, 74, W - 102, H - 277, NAV);
         char path[56];
         snprintf(path, sizeof path, "src/%s.c", file[n]);
-        FILE *fp = fopen(path, "r");
+        char *source = LoadFileText(path);
         label(a, 113, 88, 17, path, BLUE2);
         a->codeLine = Clamp(a->codeLine - GetMouseWheelMove() * 4, 0, 2000);
-        if (fp) {
+        if (source) {
             char line[300];
             int row = 0, k = 0;
-            while (fgets(line, sizeof line, fp) && row < (H - 340) / 19) {
+            const char *cursor = source;
+            while (*cursor && row < (H - 340) / 19) {
+                size_t len = strcspn(cursor, "\r\n");
+                size_t count = len < sizeof line - 1 ? len : sizeof line - 1;
+                memcpy(line, cursor, count);
+                line[count] = 0;
+                cursor += len;
+                while (*cursor == '\r' || *cursor == '\n') cursor++;
                 if (k++ < a->codeLine)
                     continue;
-                line[strcspn(line, "\r\n")] = 0;
                 label(a, 114, 119 + 19 * row++, 15, line,
                       strchr(line, '(') && line[0] != ' ' ? MINT : TEXT);
             }
-            fclose(fp);
+            UnloadFileText(source);
         }
     }
 }
