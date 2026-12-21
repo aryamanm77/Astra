@@ -6,6 +6,8 @@ ASTRA models one fictional district in native C17. A directed road graph connect
 
 ![Meridian District during a simulated morning rush](docs/screenshots/history.png)
 
+The [rendering upgrade](docs/rendering.md) includes the current measurements, visual comparisons and hardware fallbacks. Try **C** three times from the initial camera for the street view. In **Setup**, choose Rain and an evening start hour for reflected storefronts. **H** hides or restores the controls. The bundled academic report and slides retain their original screenshots and measurements from the first release.
+
 ## Launch on Windows
 
 1. Extract the entire ASTRA folder to a writable location. Keep the assets, shaders and source folders beside the executables.
@@ -31,7 +33,7 @@ Pause, open **Rescue**, select J12 and click **Report**. Open **DSA** and choose
 - [Verification status and open issues](docs/progress.md)
 - [Report](reports/ASTRA-report.pdf), [editable report](reports/ASTRA-report.docx) and [PowerPoint](reports/ASTRA.pptx)
 - [Release tests](benchmarks/tests.txt), [sanitizer tests](benchmarks/sanitizer.txt), [graphics](benchmarks/graphics.txt) and [terminal output](benchmarks/academic.txt)
-- [Final graphics measurements and packaging checks](benchmarks/package-check.txt)
+- [Current rendering measurements](docs/rendering.md) and [earlier packaging checks](benchmarks/package-check.txt)
 
 ## Rebuild
 

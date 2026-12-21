@@ -19,7 +19,9 @@
 | Talk | Use left/right to navigate 22 topics, Run demonstration to reset into a related case, Notes for timing and C source for the bundled listings. Scroll to read source. Return with P after the laboratory demonstration. |
 | Setup | Change graphics, 3D scale, weather, start hour, camera sensitivity, labels and reduced motion. Closing the app saves quality, scale mode, labels and reduced motion to settings.ast. |
 
-Open any inspector such as Traffic to access the extra service tabs above the viewport. The home history chart shows at most two simulated minutes. Early in a run it has only a few points. Hover to see a sample.
+Open any inspector such as Traffic to access the extra service tabs above the viewport. The home history chart shows at most two simulated minutes. Early in a run it has only a few points. Hover to see a sample. Response capacity shows available units or unreserved beds divided by total capacity.
+
+In Setup, cycle **Sun shadows** through Crisp, Filtered and Soft. Low disables shadow mapping. Use Balanced or higher for reflected facades on wet roads. Try Ultra or Cinematic for a floating-point district buffer on compatible drivers. The filter choice lasts for this session. The street camera faces the nearest grid axis. In full view, move the pointer to the upper-right corner for Restore UI or press H.
 
 ## Keyboard and mouse
 

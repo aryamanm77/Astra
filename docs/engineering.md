@@ -39,6 +39,8 @@ PREF1 contains the quality index, reduced-motion flag, overlay flag and optional
 
 ## Rendering and timing
 
+See the [renderer implementation and benchmark notes](rendering.md) for the current GPU passes, fallback paths, capture checks and hardware limitations. The original implementation used a single material per static mesh. The upgraded renderer shares geometry between the district, shadow and reflection passes and uses reusable vehicle meshes in src/vehicles.c. The shared C model is unchanged.
+
 The renderer records a bounding box for each mesh before freeing the CPU vertex arrays. Each frame it skips batches beyond the distance budget or entirely outside one clip plane. Auto samples frame time over 1.5 seconds at full size and four seconds in Eco. The distinct thresholds avoid switching every frame. The renderer reuses one offscreen target in Eco and recreates it on a size change. Full resolution remains available on drivers without framebuffer support. The interface is drawn after scaling. All modes use the same simulation ticks.
 
 Run `ASTRA.exe --capture` from a disposable copy of the package to repeat the graphics check. It writes PNGs in the working directory and exits. Each timed interval covers 50 frames at 1280 by 720 in the Performance preset. Both start at the same Morning rush state with a fixed simulation delta of 1/30 second per frame. The reported rate uses elapsed wall time. Capturing the PNG happens after timing. The Setup panel displays an exponentially smoothed moving average of frame time, so instantaneous panel values can differ from the measured interval.

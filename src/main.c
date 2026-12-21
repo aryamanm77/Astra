@@ -1,4 +1,5 @@
 #include "view.h"
+#include "scene.h"
 #include "rlgl.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,7 +23,7 @@ void reset(App *a, int preset) {
     a->paused = false;
     a->alpha = 0;
     focus(a, 12);
-    a->orbit = (Orbit){.yaw = .76f, .pitch = .72f, .dist = 71};
+    a->orbit = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 65};
     info(a, presets[preset]);
 }
 static void controls(App *a, float dt) {
@@ -43,7 +44,7 @@ static void controls(App *a, float dt) {
             ToggleBorderlessWindowed();
         if (key_press(KEY_HOME)) {
             focus(a, 12);
-            *o = (Orbit){.yaw = .76f, .pitch = .72f, .dist = 71};
+            *o = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 65};
         }
         if (key_press(KEY_B))
             a->bookmark = *o;
@@ -99,8 +100,13 @@ static void controls(App *a, float dt) {
         pitch = .614f;
     }
     if (o->mode == 3) {
-        pitch = .1f;
-        dist = 20;
+        pitch = .013f;
+        // Choose the nearest avenue on entry to street view.
+        o->yaw = roundf(o->yaw / (PI * .5f)) * PI * .5f;
+        dist = 31;
+        target.y = 1.56f;
+        target.x -= cosf(o->yaw) * 5.1f;
+        target.z += sinf(o->yaw) * 5.1f;
     }
     if (o->mode == 4) {
         int p = lookup(&c->fleet, a->vehicle);
@@ -138,6 +144,7 @@ static void draw_city(App *a) {
     int w = GetScreenWidth() * 7 / 10, h = GetScreenHeight() * 7 / 10;
     if (!r->scaled || r->failed || w <= 0 || h <= 0) {
         r->scaled = false;
+        prepare_backdrop(a, GetScreenWidth(), GetScreenHeight());
         render(a);
         return;
     }
@@ -148,11 +155,13 @@ static void draw_city(App *a) {
         if (!IsRenderTextureValid(r->target) || !rlFramebufferComplete(r->target.id)) {
             r->failed = true;
             r->scaled = false;
+            prepare_backdrop(a, GetScreenWidth(), GetScreenHeight());
             render(a);
             return;
         }
         SetTextureFilter(r->target.texture, TEXTURE_FILTER_BILINEAR);
     }
+    prepare_backdrop(a, w, h);
     BeginTextureMode(r->target);
     render(a);
     EndTextureMode();
@@ -161,6 +170,35 @@ static void draw_city(App *a) {
                    (Rectangle){0, 0, GetScreenWidth(), GetScreenHeight()}, PT(0, 0), 0, WHITE);
     rlDrawRenderBatchActive();
     rlEnableColorBlend();
+}
+// Exercise all directed pairs at the central junction without mutating the live model.
+static bool check_turns(City *copy, const City *live) {
+    memcpy(copy, live, sizeof *live);
+    int n[] = {7, 11, 13, 17};
+    int p = copy->fleet.head;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) {
+            int arrive = edge(&copy->g, n[i], 12), leave = edge(&copy->g, 12, n[j]);
+            if (arrive < 0 || leave < 0)
+                return false;
+            Vehicle *v = copy->car + p;
+            *v = (Vehicle){.node = n[i], .from = n[i], .pos = 85, .e = arrive};
+            Vector3 last = vehicle_pos(copy, p, 0, NULL);
+            v->from = n[i];
+            v->node = 12;
+            v->e = leave;
+            for (int t = 0; t <= 160; t++) {
+                v->pos = .1f * t;
+                float heading;
+                Vector3 point = vehicle_pos(copy, p, 0, &heading);
+                float distance = Vector3Distance(point, last);
+                if (!isfinite(heading) || !isfinite(distance) || distance > .41f ||
+                    (t == 0 && distance > .001f))
+                    return false;
+                last = point;
+            }
+        }
+    return true;
 }
 int main(int argc, char **argv) {
     App *a = calloc(1, sizeof *a);
@@ -192,6 +230,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     bind_input();
+    rlSetClipPlanes(.24, 1000.);
     a->resolution.failed = !can_scale();
     if (capture)
         a->resolution.mode = 1;
@@ -234,6 +273,23 @@ int main(int argc, char **argv) {
     SetTextureFilter(a->font.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(a->bold.texture, TEXTURE_FILTER_BILINEAR);
     build_world(&a->world, a->c);
+    // Keep a separate byte snapshot so even a stray write to a queue or statistic
+    // fails the automated graphics exercise. UI edits happen after this check.
+    City *before = capture ? malloc(sizeof(City)) : NULL;
+    int result = capture && !before ? 2 : 0;
+    if (before) {
+        bool passed = check_turns(before, a->c);
+        printf("ASTRA: %s 16 directed junction paths\n", passed ? "PASS" : "FAIL");
+        if (!passed)
+            result = 6;
+    }
+    bool shortRun = capture && argc > 2 && !strcmp(argv[2], "--short");
+    if (capture) {
+        for (int kind = 0; kind <= RESCUE; kind++)
+            for (int level = 0; level < 2; level++)
+                if (!a->world.cars[level][kind].mesh.triangleCount)
+                    result = 3;
+    }
     double stamp = GetTime();
     while (!WindowShouldClose()) {
         float frame = GetFrameTime();
@@ -261,7 +317,12 @@ int main(int argc, char **argv) {
         }
         a->ms = (float)((GetTime() - start) * 1000);
         BeginDrawing();
+        if (before)
+            memcpy(before, a->c, sizeof *before);
+        prepare_lighting(a);
         draw_city(a);
+        if (before && memcmp(before, a->c, sizeof *before))
+            result = 4;
         ui(a);
         if (key_press(KEY_F9)) {
             rlDrawRenderBatchActive();
@@ -422,16 +483,55 @@ int main(int argc, char **argv) {
                 break;
             case 172:
                 TakeScreenshot("resized.png");
+                if (shortRun)
+                    break;
+                SetWindowSize(1280, 720);
+                a->resolution.mode = 1;
+                a->quality = 4;
+                a->hidden = true;
+                a->page = 0;
+                a->orbit.mode = 3;
+                a->orbit.yaw = 0;
+                command(a->c, HOUR, 0, 17, 0);
+                break;
+            case 176:
+                TakeScreenshot("street.png");
+                command(a->c, WEATHER, 0, 3, 0);
+                command(a->c, HOUR, 0, 21, 0);
+                break;
+            case 179:
+                TakeScreenshot("rain.png");
+                a->quality = 5;
+                a->orbit = (Orbit){.yaw = .53f, .pitch = .53f, .dist = 49};
+                command(a->c, WEATHER, 0, 0, 0);
+                command(a->c, HOUR, 0, 17, 0);
+                break;
+            case 182:
+                TakeScreenshot("golden.png");
+                a->quality = 1;
+                a->orbit = (Orbit){.yaw = .78f, .pitch = .75f, .dist = 71, .mode = 5};
+                a->resolution.mode = 2;
+                break;
+            case 185:
+                stamp = GetTime();
+                break;
+            case 210:
+                printf("ASTRA: moving orbit at %d%% %.1f fps over 25 frames\n",
+                       a->resolution.scaled ? 70 : 100, 25 / (GetTime() - stamp));
+                TakeScreenshot("orbit.png");
                 break;
             }
         }
         clear_input();
         EndDrawing();
         a->frame++;
-        if (capture && a->frame == 174)
+        if (capture && a->frame == (shortRun ? 174 : 212))
             break;
     }
-    printf("ASTRA: %d frames, %d static triangles\n", a->frame, a->world.triangles);
+    if (capture && a->frame != (shortRun ? 174 : 212))
+        result = 5;
+    printf("ASTRA: %d frames, %d static triangles, %d cached frames, %d cache rebuilds\n", a->frame,
+           a->world.triangles, a->world.background.hits, a->world.background.misses);
     if (!capture) {
         FILE *prefs = fopen("settings.ast", "w");
         if (prefs) {
@@ -440,6 +540,10 @@ int main(int argc, char **argv) {
             fclose(prefs);
         }
     }
+    if (capture)
+        printf("ASTRA: %s renderer state isolation and vehicle mesh checks (code %d)\n",
+               result ? "FAIL" : "PASS", result);
+    free(before);
     if (a->resolution.target.id)
         UnloadRenderTexture(a->resolution.target);
     unload_world(&a->world);
@@ -449,5 +553,5 @@ int main(int argc, char **argv) {
     free(a->practice);
     free(a->c);
     free(a);
-    return 0;
+    return result;
 }

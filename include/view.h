@@ -17,14 +17,37 @@ typedef struct {
     Mesh mesh;
     BoundingBox bounds;
     Vector3 center;
-    int n;
+    int n, capacity;
 } Batch;
 typedef struct {
-    Batch roads[N], blocks[36];
-    Material mat;
-    Shader shader;
-    int loc, triangles, visible;
-    bool lit;
+    RenderTexture2D target;
+    Matrix vp;
+    Vector3 focus, light;
+    float span;
+    bool valid;
+} Shadow;
+typedef struct {
+    RenderTexture2D layer, wet;
+    Shader composite;
+    Camera view;
+    int key[7], depthLoc, rateLoc, hits, misses;
+    bool ready, supported, hdr, allowHDR, moving;
+    int hdrLoc;
+} Backdrop;
+typedef struct {
+    Batch roads[N], blocks[36], cars[2][RESCUE + 1];
+    Backdrop background;
+    Material mat, depth;
+    Shader shader, motion;
+    int motionLoc[3];
+    Shadow shadows[2];
+    Texture2D detail, reflection, smoke;
+    int triangles, visible, softness, dynamic, draws;
+    int loc[12];
+    Vector3 sun;
+    unsigned long long hidden;
+    float daylight;
+    bool lit, mapped;
 } World;
 typedef struct {
     Vector3 target;

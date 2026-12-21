@@ -4,12 +4,12 @@
 #include <string.h>
 #include <stdlib.h>
 #define NAV RGB(0x0c1520)
-#define PANEL RGB(0x121f2d)
-#define SOFT RGB(0x1c2e40)
+#define PANEL RGB(0x152230)
+#define SOFT RGB(0x203447)
 #define LINE RGB(0x2a3d50)
 #define TEXT RGB(0xf0f6fc)
 #define MUTED RGB(0xa1b6c9)
-#define BLUE2 RGB(0x59b5ff)
+#define BLUE2 RGB(0x6abbfa)
 #define MINT RGB(0x4ce2b0)
 #define CORAL RGB(0xff7776)
 #define GOLD2 RGB(0xffc067)
@@ -34,7 +34,7 @@ static void rect(int x, int y, int w, int h, Color col) {
     DrawRectangle(x, y, w, h, col);
 }
 static void tile(int x, int y, int w, int h, Color col) {
-    DrawRectangleRounded((Rectangle){x, y, w, h}, .16f, 5, col);
+    DrawRectangleRounded((Rectangle){x, y, w, h}, .12f, 6, col);
 }
 static void label(App *a, int x, int y, int size, const char *s, Color color) {
     DrawTextEx(size >= 19 ? a->bold : a->font, s, PT(x, y - 1), size * 1.11f, 0, color);
@@ -67,6 +67,14 @@ static void graph(App *a, City *c, int x, int y, int w, int h, bool large) {
     Vector2 pts[N];
     for (int i = 0; i < N; i++)
         pts[i] = PT(x + i % 5 * w / 4, y + i / 5 * h / 4);
+    if (!large)
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < 4; j++) {
+                int ox = x + i * w / 4 + 5, oy = y + j * h / 4 + 4;
+                int cw = w / 4 - 9, ch = h / 4 - 7;
+                rect(ox, oy, cw / 2 - 1, ch, RGB(0x243646));
+                rect(ox + cw / 2 + 1, oy, cw / 2 - 1, ch, RGB(0x203041));
+            }
     for (int i = 0; i < E; i++) {
         Road *r = c->g.e + i;
         Color line = r->closed        ? CORAL
@@ -120,6 +128,10 @@ static void chart(App *a, int x, int y, int w, int h) {
             max = c->stats.samples[i];
     for (int j = 0; j < 4; j++)
         rect(x, y + j * h / 3, w, 1, LINE);
+    if (n < 2) {
+        label(a, x + 6, y + 23, 14, "Collecting samples", MUTED);
+        return;
+    }
     Vector2 prev = PT(x, y + h);
     for (int i = 0; i < 120; i++) {
         int index = n - 119 + i;
@@ -142,52 +154,71 @@ static void chart(App *a, int x, int y, int w, int h) {
 static void dashboard(App *a) {
     City *c = a->c;
     Metrics *m = &c->stats;
-    int y = H - 156, x = 92, b = W * .24f, d = W * .52f, e = W * .75f;
+    int y = H - 156, x = 92, b = W * .247f, d = W * .526f, e = W * .764f;
     rect(74, y, W - 74, 156, NAV);
     rect(74, y, W - 74, 1, LINE);
-    label(a, x, y + 14, 16, "District network", TEXT);
-    graph(a, c, x + 9, y + 50, b - x - 37, 83, false);
-    int lines[] = {b, d, e};
-    for (int i = 0; i < 3; i++)
-        rect(lines[i], y + 17, 1, 122, LINE);
-    label(a, b + 22, y + 14, 16, "Traffic flow", TEXT);
-    label(a, b + 22, y + 43, 30, F("%d", c->fleet.n), TEXT);
-    label(a, b + 22, y + 82, 15, "Vehicles", MUTED);
-    label(a, b + 22, y + 114, 14, F("%d trips completed", m->done), MINT);
-    label(a, (b + d) / 2, y + 43, 30, F("%.1f s", m->wait / (c->fleet.n ? c->fleet.n : 1)), TEXT);
-    label(a, (b + d) / 2, y + 82, 15, "Mean wait", MUTED);
-    label(a, (b + d) / 2, y + 114, 14, F("%d crossings", c->flow), BLUE2);
-    label(a, d + 20, y + 14, 16, "Stopped vehicles", TEXT);
-    chart(a, d + 20, y + 53, e - d - 40, 62);
-    label(a, d + 20, y + 121, 13, "-120 s", MUTED);
-    label(a, e - 53, y + 121, 13, "Now", MUTED);
-    label(a, e + 20, y + 14, 16, "Response units", TEXT);
-    const char *title[] = {"Ambulances", "Fire engines", "Hospital beds free"};
+    for (int i = 0; i < 4; i++) {
+        int left = i == 0 ? 83 : i == 1 ? b : i == 2 ? d : e;
+        int right = i == 0 ? b : i == 1 ? d : i == 2 ? e : W;
+        tile(left, y + 9, right - left - 8, 138, PANEL);
+        rect(left + 13, y + 40, right - left - 34, 1, LINE);
+    }
+    label(a, x + 5, y + 15, 15, "District network", TEXT);
+    label(a, b - 77, y + 16, 13, F("%d / %d", m->sensors, N), MINT);
+    graph(a, c, x + 18, y + 55, b - x - 53, 77, false);
+    label(a, b + 15, y + 15, 15, "Traffic flow", TEXT);
+    label(a, b + 15, y + 47, 28, F("%d", c->fleet.n), TEXT);
+    label(a, b + 15, y + 81, 14, "Vehicles", MUTED);
+    label(a, b + 15, y + 114, 14, F("%d trips", m->done), MINT);
+    int middle = b + (d - b) * .45f;
+    label(a, middle, y + 47, 28, F("%.1f s", m->wait / (c->fleet.n ? c->fleet.n : 1)), TEXT);
+    label(a, middle, y + 81, 14, "Mean wait", MUTED);
+    label(a, middle, y + 114, 14, F("%d crossings", c->flow), BLUE2);
+    label(a, d + 15, y + 15, 15, "Stopped vehicles", TEXT);
+    label(a, e - 59, y + 15, 15, F("%d", m->queued), BLUE2);
+    chart(a, d + 15, y + 51, e - d - 39, 62);
+    label(a, d + 15, y + 120, 13, "-120 s", MUTED);
+    label(a, e - 55, y + 120, 13, "Now", MUTED);
+    label(a, e + 15, y + 15, 15, "Response capacity", TEXT);
+    const char *title[] = {"Ambulances", "Fire engines", "Hospital beds"};
     for (int i = 0; i < 3; i++) {
         int n = i < 2 ? m->available[i]
                       : c->hosp[0].beds + c->hosp[1].beds - c->hosp[0].used - c->hosp[1].used -
                             c->hosp[0].reserved - c->hosp[1].reserved;
-        label(a, e + 20, y + 47 + i * 30, 16, title[i], MUTED);
-        label(a, W - 64, y + 47 + i * 30, 17, F("%02d", n), n ? MINT : GOLD2);
+        int total = i == 2 ? c->hosp[0].beds + c->hosp[1].beds : 0;
+        if (i < 2) {
+            EACH(p, c) if (c->car[p].kind == AMBULANCE + i) total++;
+        }
+        int row = y + 53 + i * 30;
+        label(a, e + 15, row, 15, title[i], MUTED);
+        int start = e + 125, len = W - start - 83;
+        if (len > 12) {
+            rect(start, row + 7, len, 4, LINE);
+            if (total)
+                rect(start, row + 7, len * n / total, 4, n ? MINT : GOLD2);
+        }
+        label(a, W - 71, row - 1, 15, F("%d / %d", n, total), n ? MINT : GOLD2);
     }
 }
 static void overview(App *a) {
     City *c = a->c;
     Signal *s = &c->light[a->node];
-    int x = W - 282;
-    tile(x, 80, 262, 153, (Color){13, 25, 38, 244});
-    label(a, x + 16, 94, 19, F("J%02d   Signal control", a->node), TEXT);
-    label(a, x + 16, 125, 15, F("%s    /    %.1f s in phase", modes[c->mode], s->age * .1f), MUTED);
+    int x = W - 275;
+    tile(x, 80, 255, 157, (Color){13, 23, 33, 242});
+    label(a, x + 15, 93, 18, "Signal control", TEXT);
+    label(a, x + 157, 95, 14, modes[c->mode], BLUE2);
+    rect(x + 14, 119, 226, 1, LINE);
     for (int i = 0; i < 2; i++) {
-        int y = 156 + 27 * i;
-        int phase = s->axis == i ? s->phase : CLEAR;
+        int y = 130 + i * 26, phase = s->axis == i ? s->phase : CLEAR;
         Color col = phase == GO ? MINT : phase == AMBER ? GOLD2 : CORAL;
-        DrawCircle(x + 22, y + 7, 4, col);
-        label(a, x + 35, y - 2, 16, i ? "North - South" : "East - West", TEXT);
-        label(a, x + 182, y - 2, 16, phase == CLEAR || phase == WALK ? "Red" : phases[phase], col);
+        DrawCircle(x + 21, y + 8, 4, col);
+        label(a, x + 33, y, 15, i ? "North - South" : "East - West", TEXT);
+        label(a, x + 181, y, 15, phase == CLEAR || phase == WALK ? "Red" : phases[phase], col);
     }
-    label(a, x + 16, 209, 13, s->why, BLUE2);
-    if (click(x, 80, 262, 153))
+    label(a, x + 15, 184, 14, F("%.1f s in phase    /    %d passed", s->age * .1f, s->passed),
+          MUTED);
+    label(a, x + 15, 208, 13, s->why, BLUE2);
+    if (click(x, 80, 255, 157))
         a->page = 2;
 }
 static void overlays(App *a) {
@@ -195,18 +226,21 @@ static void overlays(App *a) {
     int boxes[12][2], n = 0;
     EACH(p, c) {
         Vehicle *v = c->car + p;
+        if (v->e < 0 && v->kind < BUS)
+            continue;
         Vector3 world = vehicle_pos(c, p, a->alpha, NULL);
         if (Vector3Distance(world, a->camera.target) > 48 && !v->incident)
             continue;
         Vector2 pt = GetWorldToScreen(world, a->camera);
         int x = pt.x, y = pt.y, id = c->fleet.at[p].id;
-        if (x < 125 || y < 135 || x > W - 60 || y > H - 203 || (x > W - 335 && y < 290))
+        if ((x < 368 && y < 194) || x < 125 || y < 135 || x > W - 60 || y > H - 203 ||
+            (x > W - 335 && y < 290))
             continue;
         if (click(x - 24, y - 26, 48, 46) && a->page == 0) {
             a->vehicle = id;
             a->page = 1;
         }
-        if (!a->overlay || n >= 10)
+        if (!a->overlay || n >= 8 || a->orbit.mode == 3)
             continue;
         bool valid = true;
         for (int i = 0; i < n; i++)
@@ -525,6 +559,17 @@ static void inspector(App *a) {
             r->frames = 0;
         }
         NEXT;
+        if (BTN(F("Sun shadows    /    %s", (!a->world.mapped || !a->quality) ? "Off"
+                                            : a->world.softness == 0          ? "Crisp"
+                                            : a->world.softness == 1          ? "Filtered"
+                                                                              : "Soft"))) {
+            if (a->world.mapped && a->quality) {
+                a->world.softness = (a->world.softness + 1) % 3;
+                info(a, "Shadow filter changed");
+            } else
+                info(a, "Choose Balanced on a framebuffer-capable GPU");
+        }
+        NEXT;
         if (BTN(F("Weather    /    %s", weather[c->weather])))
             act(a, WEATHER, 0, (c->weather + 1) % 4, 0);
         NEXT;
@@ -542,9 +587,12 @@ static void inspector(App *a) {
         ROW(F("%.1f fps    /    %.1f ms per frame", a->meanFrame > 0 ? 1.f / a->meanFrame : 0,
               a->meanFrame * 1000));
         ROW(F("Update %.3f ms    /    %d people", a->ms, PEOPLE));
-        ROW(F("%d static triangles drawn", a->world.visible));
+        ROW(F("%d static   /   %d vehicle triangles", a->world.visible, a->world.dynamic));
         ROW(F("City state    %d KiB", (int)sizeof(City) / 1024));
-        ROW(a->world.lit ? "GLSL 1.20 district lighting" : "Basic material fallback");
+        ROW(!a->world.lit                                          ? "Basic material fallback"
+            : a->world.background.hdr && a->world.background.ready ? "HDR district   /   RGBA16F"
+            : a->world.background.ready ? "District cache   /   GLSL 1.20"
+                                        : "Direct lighting   /   GLSL 1.20");
         break;
     }
     }
@@ -926,7 +974,8 @@ void ui(App *a) {
         return;
     }
     if (a->hidden) {
-        if (button(a, W - 155, 15, 140, "Restore UI    H", false))
+        if (IsCursorOnScreen() && hit(W - 165, 0, 165, 52) &&
+            button(a, W - 155, 15, 140, "Restore UI    H", false))
             a->hidden = false;
         return;
     }
@@ -1042,7 +1091,8 @@ void ui(App *a) {
                         a->kind = j == 1 ? FIRE : FLOOD;
                 }
         } else {
-            tile(94, 80, 223, 59, (Color){12, 23, 36, 228});
+            tile(94, 80, 227, 60, (Color){12, 23, 36, 235});
+            rect(94, 89, 3, 41, BLUE2);
             label(a, 108, 88, 19, F("J%02d   /   %.18s", a->node, presets[c->preset]), TEXT);
             label(a, 108, 115, 14,
                   F("%s view     %d sensors online", camera_names[a->orbit.mode], c->stats.sensors),
