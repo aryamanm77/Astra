@@ -5,6 +5,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+const unsigned char *embedded_font(int *length);
+void missing_assets_warning(void);
+static Font interface_font(int size) {
+    int length=0; const unsigned char *bytes=embedded_font(&length);
+    if(bytes && length) { Font font=LoadFontFromMemory(".ttf",bytes,length,size,NULL,0); if(font.texture.id && font.texture.id!=GetFontDefault().texture.id)return font; }
+    if (FileExists("assets/plex.ttf")) return LoadFontEx("assets/plex.ttf", size, NULL, 0);
+#ifdef _WIN32
+    if (FileExists("C:/Windows/Fonts/segoeui.ttf")) return LoadFontEx("C:/Windows/Fonts/segoeui.ttf", size, NULL, 0);
+#endif
+    return GetFontDefault();
+}
 void info(App *a, const char *s) {
     snprintf(a->message, sizeof a->message, "%s", s);
     a->notice = 3;
@@ -265,11 +276,16 @@ int main(int argc, char **argv) {
     reset(a, 0);
     init(a->practice, 8, 5);
     a->notice = 0;
-    a->font = LoadFontEx("assets/plex.ttf", 32, NULL, 0);
+    a->font = interface_font(32);
     a->bold =
         LoadFontEx(FileExists("C:/Windows/Fonts/segoeuib.ttf") ? "C:/Windows/Fonts/segoeuib.ttf"
-                                                               : "assets/plex.ttf",
+                                                               : "C:/Windows/Fonts/segoeui.ttf",
                    36, NULL, 0);
+    if (a->bold.texture.id == GetFontDefault().texture.id) a->bold = interface_font(36);
+#ifdef _WIN32
+    if (!capture && (!FileExists("shaders/district.fs") || !FileExists("assets/materials/asphalt_02_diff_1k.jpg")))
+        missing_assets_warning();
+#endif
     SetTextureFilter(a->font.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(a->bold.texture, TEXTURE_FILTER_BILINEAR);
     build_world(&a->world, a->c);
@@ -555,3 +571,4 @@ int main(int argc, char **argv) {
     free(a);
     return result;
 }
+
