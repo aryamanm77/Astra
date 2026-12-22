@@ -67,10 +67,10 @@ typedef struct {
     Camera camera;
     Orbit orbit, bookmark;
     Font font, bold;
-    int page, node, road, vehicle, incident, origin, dest, kind, severity, quality, seed, speed,
-        slide, lab, op, filter, sorter, entry, frame, scroll, codeLine;
-    bool paused, overlay, hidden, reduced, sandbox, distance, search, present, source, playing,
-        notes;
+    int page, node, road, vehicle, origin, dest, quality, seed, speed, slide, lab, op, filter,
+        sorter, entry, frame, scroll, codeLine;
+    bool more, paused, overlay, hidden, reduced, sandbox, distance, search, present, source,
+        playing, notes;
     float alpha, elapsed, ms, notice, slideTime, sensitivity, meanFrame;
     char message[108], query[10];
     Array values;
@@ -89,7 +89,11 @@ Vector3 vehicle_pos(const City *c, int p, float t, float *angle);
 void build_world(World *w, const City *c);
 void unload_world(World *w);
 void render(App *a);
+enum { SLIDE_COUNT = 6 };
+int rail_index(const App *a, int page);
+int rail_gap(const App *a);
 void ui(App *a);
+Rectangle learning_bounds(const App *a);
 void learning_ui(App *a);
 void suppress_ui_input(bool value);
 void bind_input(void);

@@ -1,0 +1,24 @@
+Internal ctest changing into directory: D:/Astra/build
+Test project D:/Astra/build
+    Start 1: structures
+1/6 Test #1: structures .......................   Passed    0.05 sec
+    Start 2: integration
+2/6 Test #2: integration ......................   Passed    0.97 sec
+    Start 3: academic_demo
+3/6 Test #3: academic_demo ....................   Passed    0.17 sec
+    Start 4: scenario_tests
+4/6 Test #4: scenario_tests ...................   Passed    1.56 sec
+    Start 5: classroom_tests
+5/6 Test #5: classroom_tests ..................   Passed    0.10 sec
+    Start 6: learning_tests
+6/6 Test #6: learning_tests ...................   Passed    0.05 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   2.92 sec
+PASS 4 cars, 61 crossings at J12 in six minutes
+PASS 8 cars, 96 crossings at J12 in six minutes
+PASS 12 cars, 99 crossings at J12 in six minutes
+ASTRA: PASS 16 directed junction paths
+ASTRA: 222 frames, 279754 static triangles, 172 cached frames, 18 cache rebuilds
+ASTRA: PASS renderer state isolation and vehicle mesh checks (code 0)

@@ -161,7 +161,15 @@ void traffic(City *c) {
             if (v->node == v->dest) {
                 if (v->kind >= AMBULANCE)
                     continue;
-                if (v->kind == BUS && v->node == 12)
+                // Keep the same small fleet circulating across the central junction.
+                if (classroom(c->preset) &&
+                    (v->node == 7 || v->node == 11 || v->node == 13 || v->node == 17)) {
+                    c->stats.done++;
+                    c->journey += c->tick - v->born;
+                    v->born = c->tick;
+                    v->dest = 24 - v->node;
+                    v->wait = 0;
+                } else if (v->kind == BUS && v->node == 12)
                     v->dest = 19;
                 else {
                     c->stats.done++;

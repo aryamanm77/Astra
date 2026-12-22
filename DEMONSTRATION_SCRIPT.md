@@ -1,19 +1,13 @@
-# Demonstration scripts
+# A one-minute traffic demonstration
 
-These are rehearsal targets, not recorded presentation durations. Before an audience, open ASTRA and make sure the window fits the screen. Explain that all data is simulated.
+**Start on Home and press Reset.** “There are eight cars, two on each side. Watch these two in the same lane. Which will move first?”
 
-## Five minutes
+**Pause when a car is stopped.** “Cars wait their turn in a line. The first one can go when its light is green and there is space ahead.”
 
-- 0:00-0:45. Introduce the traffic and emergency problem. Show the city and simulated-data label.
-- 0:45-1:30. Pause and step once. Show a signal and explain that ten ticks equal one simulated second.
-- 1:30-2:45. Report a medical incident while paused. Open DSA and Heap. Step and show the responding case and route. Explain that available units and reachable roads matter.
-- 2:45-3:45. Open Route and explain that a closure affects new searches. Show the graph lab and one Dijkstra step.
-- 3:45-5:00. Show beds and the event log. State that the model is simplified, then conclude.
+**Resume.** “Watch the two lights. One direction goes first. Amber ends its turn, then both sides wait briefly.”
 
-## Ten minutes
+**Point at the counts.** “The first number is the number of cars. The second tells us how many are stopped right now. The third counts every pass through this junction.”
 
-Use the five-minute script, then spend two minutes comparing FIFO and heap in DSA, one minute on the practice copy, one minute on the C source view and one minute answering a question. Use Talk and its 22 existing topics when helpful. In Learn, use Live events to show actual entries. Pause while examining them.
+**Watch for the ninth crossing.** “We still have eight cars. How did we reach nine crossings? A car came back.”
 
-## Fifteen minutes
-
-Use the ten-minute script, then trace one Dijkstra relaxation, demonstrate a road closure and recovery, explain the bed reservation, show one sorting trace, and discuss limitations and tests. Allow time for faculty questions. Avoid promising a specific incident resolves at a specific wall-clock time.
+**Open Traffic and choose 12 cars.** “Now three cars start on each side. Do you think more will have to wait?” Open Trends to follow the stopped count. A higher line means more cars were stopped at that moment.

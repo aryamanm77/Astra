@@ -11,39 +11,39 @@ static const Question questions[] = {
 };
 typedef struct {
     const char *title, *simple, *action, *technical;
-    int page, rail;
+    int page;
 } Lesson;
 static const Lesson lessons[] = {
-    {"Welcome to ASTRA", "This fictional city shows traffic and emergency decisions.",
-     "Watch vehicles, signals and the counts below.",
-     "City state is held in C. step() advances 100 ms.", 0, 0},
-    {"Pause and step", "Pause freezes the city so you can inspect it.",
-     "Click Pause at the top, then Step to move one tick.",
-     "The Space key toggles pause. Step calls step(City *).", 0, 0},
-    {"Traffic signals", "A signal chooses which direction may move.",
-     "Click Traffic on the left and inspect a junction.",
-     "signals() uses lane pressure, waiting time and phase rules.", 2, 2},
-    {"Emergency response", "A reported incident waits for a suitable unit.",
-     "Open Rescue, choose a junction and report an incident.",
-     "report() inserts a severity key into the pending binary heap.", 3, 3},
-    {"Hospitals", "A patient needs an available bed at a reachable hospital.",
-     "Open Hospitals from an inspector and inspect bed counts.",
-     "dispatch() reserves a bed before transporting the patient.", 4, 3},
-    {"Routes", "A route compares roads and chooses a reachable path.",
-     "Open Route, set endpoints and try closing a road.",
-     "route() uses Dijkstra with nonnegative dynamic edge costs.", 7, 4},
-    {"Trends", "The chart shows counts produced by this simulation.",
-     "Open Trends and inspect road occupancy and completed trips.",
-     "measure() samples the active fleet and stores bounded histories.", 10, 5},
-    {"Data structures", "The laboratory exposes the containers used by the city.",
-     "Open DSA, select a tab and try the practice copy.",
-     "Arrays, FIFO, heap, list, stack, BST and graph are implemented in C.", 11, 6},
-    {"Presentation", "Talk gives a guided overview of the project.",
-     "Open Talk or press P. Use Run demonstration to try a scenario.",
-     "The presentation uses the same City state and C functions.", 0, 9},
-    {"What to remember", "This is a teaching model of a fictional district.",
-     "Use Live events or Viva below to continue learning.",
-     "The lane, movement, sensors and incident models are simplified.", 0, 0}};
+    {"Count the cars", "Start with eight cars, two on each side of the junction.",
+     "Open Home. Watch the car count as the cars make repeat trips.",
+     "The default run creates eight entries in the vehicle registry.", 0},
+    {"Freeze the scene", "Pause gives you time to see which light is green.",
+     "Click Pause, then Step to move a tenth of a second.",
+     "Each step advances one tick. Ten ticks make a second.", 0},
+    {"Read the lights", "Green gives one pair of directions a turn.",
+     "Press Run. Look for amber, then a short pause with both lights red.",
+     "The signal changes from GO to AMBER to CLEAR before switching.", 0},
+    {"Watch a queue", "Cars line up in the order they arrive.",
+     "Pick one lane. Watch which car gets to leave first.",
+     "A FIFO queue removes the oldest entry first.", 0},
+    {"Count stops", "Stopped now counts cars at rest on roads across the city.",
+     "Watch the number change as cars start moving again.",
+     "A car on a road counts as stopped below 0.1 metres per second.", 0},
+    {"Count crossings", "A single car can cross the same junction many times.",
+     "Wait until crossings outnumber the cars in the demo.",
+     "The signal counts each departure through the junction.", 0},
+    {"Try more cars", "A longer line can take several turns to clear.",
+     "Open Traffic and select 12 cars to start a fresh run.",
+     "The three starting sizes place one, two or three cars on each side.", 2},
+    {"Compare the lights", "Adaptive lights consider line length and waiting time.",
+     "In Traffic, select Fixed timer and watch it change.",
+     "Fixed mode uses a timer. A long wait can still trigger a change.", 2},
+    {"Read a trend", "A higher line means more cars were stopped.",
+     "Open Trends. Look at how the line changes after a green light.",
+     "The history holds up to 120 samples, one per simulated second.", 10},
+    {"Explain it", "Cars line up, the lights take turns and we count each pass.",
+     "Choose Go there to open the six-part Talk or try Viva practice.",
+     "More opens the route search, activity log and data structures lab.", 14}};
 static void text_at(App *a, int x, int y, int size, const char *s, Color col) {
     DrawTextEx(size >= 19 ? a->bold : a->font, s, PT(x, y), size * 1.11f, 0, col);
 }
@@ -64,10 +64,6 @@ static void choose_step(App *a, int step) {
     a->learnStep = (step + n) % n;
 }
 static const char *detail(const char *fn) {
-    if (!strcmp(fn, "offer"))
-        return "Pending heap / report() / O(log n) insertion";
-    if (!strcmp(fn, "extract"))
-        return "Pending heap / allocate_units() / O(log n) extraction";
     if (!strcmp(fn, "route"))
         return "Road graph / route() / Dijkstra with a binary heap";
     if (!strcmp(fn, "enqueue") || !strcmp(fn, "dequeue"))
@@ -78,55 +74,95 @@ static const char *detail(const char *fn) {
         return "Registry / list, BST and hash / O(n) worst case";
     return "Simulation event / inspect its recorded values below";
 }
-static const char *why(const char *fn) {
-    if (!strcmp(fn, "offer"))
-        return "Why: rank a new incident by severity. Next: seek an available unit.";
-    if (!strcmp(fn, "extract"))
-        return "Why: a compatible reachable unit was selected. Next: travel to the scene.";
-    if (!strcmp(fn, "route"))
-        return "Why: select or update a route. Next: follow open roads when possible.";
-    if (!strcmp(fn, "dispatch"))
-        return "Why: the unit reached a service stage. Next: continue the case or release it.";
-    if (!strcmp(fn, "resolve"))
-        return "Why: service finished. Next: the unit can become available again.";
-    if (!strcmp(fn, "enqueue"))
-        return "Why: preserve the order of arrivals. Next: the front item may leave.";
-    if (!strcmp(fn, "dequeue"))
-        return "Why: the front item was served. Next: remaining items keep their order.";
-    return "The recorded operation updates part of the simulated city.";
+static const char *describe(const Operation *o) {
+    if (!strcmp(o->fn, "enqueue"))
+        return F("Car %d joined a lane. It now has %d car%s.", o->id, o->after,
+                 o->after == 1 ? "" : "s");
+    if (!strcmp(o->fn, "dequeue"))
+        return F("Car %d left the front of a line. Cars left in that lane: %d.", o->id, o->after);
+    if (!strcmp(o->fn, "add"))
+        return F("Car %d joined the demo.", o->id);
+    if (!strcmp(o->fn, "drop"))
+        return F("Car %d left the demo.", o->id);
+    if (!strcmp(o->fn, "push"))
+        return "A setting changed. You can undo this edit.";
+    if (!strcmp(o->fn, "pop"))
+        return "The previous setting was restored.";
+    return o->msg;
+}
+Rectangle learning_bounds(const App *a) {
+    bool tour = a->learnMode == 1;
+    int w = GetScreenWidth() - 100;
+    if (tour && a->page && a->page != 11)
+        w -= 336;
+    return (Rectangle){85, GetScreenHeight() - 254, w, tour && !a->page ? 136 : 246};
+}
+static void go_there(App *a, int page) {
+    a->present = page == 14;
+    a->page = a->present ? 0 : page;
+    if (a->present) {
+        a->learnMode = 0;
+        a->slide = 0;
+        a->slideTime = 0;
+        a->source = false;
+    }
 }
 void learning_ui(App *a) {
-    int w = GetScreenWidth(), h = GetScreenHeight(), x = 85, y = h - 254, panel = w - 100;
+    Rectangle bounds = learning_bounds(a);
+    int x = bounds.x, y = bounds.y, panel = bounds.width;
     City *c = a->c;
-    DrawRectangle(x, y, panel, 246, (Color){10, 19, 29, 250});
-    DrawRectangleLinesEx((Rectangle){(float)x, (float)y, (float)panel, 246}, 1, RGB(0x486479));
+    DrawRectangleRec(bounds, (Color){10, 19, 29, 250});
+    DrawRectangleLinesEx(bounds, 1, RGB(0x486479));
     if (a->learnMode == 1) {
         Lesson l = lessons[a->learnStep];
-        int gap = (h - 76) / 11;
-        DrawRectangleLinesEx((Rectangle){5, 70 + l.rail * gap, 64, gap - 4}, 3, RGB(0x6abbfa));
+        int gap = rail_gap(a);
+        DrawRectangleLinesEx((Rectangle){5, 70 + rail_index(a, l.page) * gap, 64, gap - 4}, 3,
+                             RGB(0x6abbfa));
         text_at(a, x + 18, y + 12, 20,
                 F("LEARN ASTRA    %d / %d    %s", a->learnStep + 1,
                   (int)(sizeof lessons / sizeof lessons[0]), l.title),
                 RAYWHITE);
         text_at(a, x + 18, y + 43, 17, l.simple, RAYWHITE);
         text_at(a, x + 18, y + 70, 16, l.action, RGB(0x69c5ff));
+        if (!a->page) {
+            int right = x + panel - 365;
+            if (a->learnTechnical)
+                text_at(a, x + 18, y + 99, 15, l.technical, RGB(0xa9bdca));
+            else
+                text_at(a, x + 18, y + 99, 15, "Use the blue outline to find the next control.",
+                        RGB(0xa9bdca));
+            if (press(a, right, y + 13, 104, "Previous", false))
+                choose_step(a, a->learnStep - 1);
+            if (press(a, right + 112, y + 13, 104, "Next", true))
+                choose_step(a, a->learnStep + 1);
+            if (press(a, right + 224, y + 13, 123, "Go there", false))
+                go_there(a, l.page);
+            if (press(a, right, y + 54, 104, "Restart", false))
+                choose_step(a, 0);
+            if (press(a, right + 112, y + 54, 104, "Skip", false))
+                choose_step(a, a->learnStep + 1);
+            if (press(a, right + 224, y + 54, 123, "Exit", false))
+                a->learnMode = 0;
+            if (press(a, right, y + 95, 104, "Live events", false)) {
+                a->learnMode = 2;
+                a->learnFollow = true;
+            }
+            if (press(a, right + 112, y + 95, 104, "Viva practice", false))
+                a->learnMode = 3;
+            if (press(a, right + 224, y + 95, 123, a->learnTechnical ? "Technical" : "Simple",
+                      a->learnTechnical))
+                a->learnTechnical = !a->learnTechnical;
+            return;
+        }
         text_at(a, x + 18, y + 97, 16,
-                a->learnTechnical ? l.technical
-                                  : "Blue outline marks the relevant navigation button. The city "
-                                    "remains interactive.",
+                a->learnTechnical ? l.technical : "The blue outline shows where to go.",
                 RGB(0xa9bdca));
         if (press(a, x + 18, y + 132, 100, "Previous", false))
             choose_step(a, a->learnStep - 1);
         if (press(a, x + 126, y + 132, 100, "Next", true))
             choose_step(a, a->learnStep + 1);
-        if (press(a, x + 234, y + 132, 105, "Go there", false)) {
-            a->present = false;
-            a->page = l.page;
-            if (l.rail == 9) {
-                a->present = true;
-                a->page = 0;
-            }
-        }
+        if (press(a, x + 234, y + 132, 105, "Go there", false))
+            go_there(a, l.page);
         if (press(a, x + 347, y + 132, 100, "Restart", false))
             choose_step(a, 0);
         if (press(a, x + 455, y + 132, 100, "Skip", false))
@@ -142,16 +178,21 @@ void learning_ui(App *a) {
         if (a->learnFollow)
             a->learnEvent = 0;
         a->learnEvent = (int)Clamp(a->learnEvent, 0, total ? total - 1 : 0);
-        text_at(a, x + 18, y + 12, 20, "LIVE EVENTS    /    recorded engine operations", RAYWHITE);
+        text_at(a, x + 18, y + 12, 20, "Live events", RAYWHITE);
         if (total) {
             Operation *o = &c->log[(c->logged - 1 - a->learnEvent) % LOG];
-            text_at(a, x + 18, y + 45, 17, F("Tick %d   /   %s   /   ID %d", o->time, o->fn, o->id),
-                    RGB(0x69c5ff));
-            text_at(a, x + 18, y + 72, 17, o->msg, RAYWHITE);
-            text_at(a, x + 18, y + 99, 15, a->learnTechnical ? detail(o->fn) : why(o->fn),
-                    RGB(0xa9bdca));
-            text_at(a, x + 570, y + 45, 16, F("Recorded values %d  >  %d", o->before, o->after),
-                    RGB(0x4ce2b0));
+            if (a->learnTechnical) {
+                text_at(a, x + 18, y + 45, 17,
+                        F("Tick %d   /   %s   /   ID %d", o->time, o->fn, o->id), RGB(0x69c5ff));
+                text_at(a, x + 18, y + 72, 17, o->msg, RAYWHITE);
+                text_at(a, x + 18, y + 99, 15, detail(o->fn), RGB(0xa9bdca));
+                text_at(a, x + 570, y + 45, 16, F("Recorded values %d  >  %d", o->before, o->after),
+                        RGB(0x4ce2b0));
+            } else {
+                text_at(a, x + 18, y + 47, 17, F("%.1f seconds into the demo", o->time * .1),
+                        RGB(0x69c5ff));
+                text_at(a, x + 18, y + 80, 18, describe(o), RAYWHITE);
+            }
         } else
             text_at(a, x + 18, y + 53, 17, "No operations have been recorded yet.", RAYWHITE);
         if (press(a, x + 18, y + 132, 100, "Previous", false)) {
@@ -178,25 +219,6 @@ void learning_ui(App *a) {
             a->learnReplay = !a->learnReplay;
             if (a->learnReplay && !a->learnEvent)
                 a->learnEvent = total ? total - 1 : 0;
-        }
-        if (total && press(a, x + 671, y + 132, 110, "Find case", false)) {
-            Operation *o = &c->log[(c->logged - 1 - a->learnEvent) % LOG];
-            bool isCase = !strcmp(o->fn, "offer") || !strcmp(o->fn, "extract") ||
-                          !strcmp(o->fn, "dispatch") || !strcmp(o->fn, "resolve");
-            int found = -1;
-            if (isCase)
-                for (int i = 0; i < CASES; i++)
-                    if (c->cases[i].id == o->id && c->cases[i].state) {
-                        found = i;
-                        break;
-                    }
-            if (found >= 0) {
-                a->incident = found;
-                a->page = 3;
-                a->present = false;
-                focus(a, c->cases[found].node);
-            } else
-                info(a, "No current incident linked to this record");
         }
     } else {
         int count = (int)(sizeof questions / sizeof questions[0]);
@@ -243,6 +265,7 @@ void learning_ui(App *a) {
         a->learnTechnical = !a->learnTechnical;
     if (press(a, x + 505, by, 95, "Exit", false))
         a->learnMode = 0;
-    text_at(a, x + 620, by + 6, 14, "G closes Learn. Live events do not rewind the city.",
-            RGB(0xa9bdca));
+    if (panel >= 990)
+        text_at(a, x + 620, by + 6, 14, "G closes Learn. Replay only shows past events.",
+                RGB(0xa9bdca));
 }

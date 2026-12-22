@@ -2,6 +2,11 @@
 #define CITY_H
 #include "ds.h"
 #define HZ 10
+// Keep the original ten academic scenario IDs stable in saved sessions.
+enum { LIGHT_TRAFFIC = 10, CLASSROOM, BUSY_TRAFFIC, PRESET_COUNT };
+static inline bool classroom(int preset) {
+    return preset >= LIGHT_TRAFFIC && preset < PRESET_COUNT;
+}
 #define PEOPLE 64
 #define CASES 48
 #define LOG 512
@@ -103,9 +108,11 @@ void traffic(City *c);
 void dispatch(City *c);
 int report(City *c, int type, int node, int severity);
 void people(City *c);
+int stopped(const City *c);
 void measure(City *c);
 void costs(City *c);
 bool snapshot(const City *c, const char *file);
 bool restore(City *c, const char *file);
+bool restore_classroom(City *c, const char *file);
 bool export_results(const City *c);
 #endif

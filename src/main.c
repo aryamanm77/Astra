@@ -8,11 +8,18 @@
 const unsigned char *embedded_font(int *length);
 void missing_assets_warning(void);
 static Font interface_font(int size) {
-    int length=0; const unsigned char *bytes=embedded_font(&length);
-    if(bytes && length) { Font font=LoadFontFromMemory(".ttf",bytes,length,size,NULL,0); if(font.texture.id && font.texture.id!=GetFontDefault().texture.id)return font; }
-    if (FileExists("assets/plex.ttf")) return LoadFontEx("assets/plex.ttf", size, NULL, 0);
+    int length = 0;
+    const unsigned char *bytes = embedded_font(&length);
+    if (bytes && length) {
+        Font font = LoadFontFromMemory(".ttf", bytes, length, size, NULL, 0);
+        if (font.texture.id && font.texture.id != GetFontDefault().texture.id)
+            return font;
+    }
+    if (FileExists("assets/plex.ttf"))
+        return LoadFontEx("assets/plex.ttf", size, NULL, 0);
 #ifdef _WIN32
-    if (FileExists("C:/Windows/Fonts/segoeui.ttf")) return LoadFontEx("C:/Windows/Fonts/segoeui.ttf", size, NULL, 0);
+    if (FileExists("C:/Windows/Fonts/segoeui.ttf"))
+        return LoadFontEx("C:/Windows/Fonts/segoeui.ttf", size, NULL, 0);
 #endif
     return GetFontDefault();
 }
@@ -29,12 +36,13 @@ void focus(App *a, int n) {
 void reset(App *a, int preset) {
     init(a->c, a->seed, preset);
     a->vehicle = 0;
-    a->incident = 0;
+    a->learnEvent = 0;
     a->op = 0;
     a->paused = false;
     a->alpha = 0;
     focus(a, 12);
-    a->orbit = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 65};
+    a->road = edge(&a->c->g, 11, 12);
+    a->orbit = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 78};
     info(a, presets[preset]);
 }
 static void controls(App *a, float dt) {
@@ -55,38 +63,47 @@ static void controls(App *a, float dt) {
             ToggleBorderlessWindowed();
         if (key_press(KEY_HOME)) {
             focus(a, 12);
-            *o = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 65};
+            a->road = edge(&a->c->g, 11, 12);
+            *o = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 78};
         }
         if (key_press(KEY_B))
             a->bookmark = *o;
         if (key_press(KEY_V) && a->bookmark.dist)
             *o = a->bookmark;
         if (key_press(KEY_C))
-            o->mode = (o->mode + 1) % 7;
+            o->mode = (o->mode + 1) % 6;
         if (key_press(KEY_O))
             a->overlay = !a->overlay;
         if (key_press(KEY_F))
             a->search = true;
         if (key_press(KEY_ESCAPE)) {
             a->page = 0;
+            a->learnMode = 0;
             a->present = false;
             a->hidden = false;
             a->source = false;
         }
         if (key_press(KEY_P)) {
+            a->learnMode = 0;
             a->present = !a->present;
+            a->source = false;
+            a->page = 0;
             a->slideTime = 0;
         }
-        if (key_press(KEY_L))
+        if (key_press(KEY_L)) {
+            a->more = true;
+            a->present = false;
             a->page = 11;
+        }
         if (key_press(KEY_G)) {
+            a->present = a->source = false;
             a->learnMode = a->learnMode ? 0 : 1;
             a->learnStep = 0;
         }
         if (key_press(KEY_RIGHT) && a->present)
-            a->slide = (a->slide + 1) % 22;
+            a->slide = (a->slide + 1) % SLIDE_COUNT;
         if (key_press(KEY_LEFT) && a->present)
-            a->slide = (a->slide + 21) % 22;
+            a->slide = (a->slide + SLIDE_COUNT - 1) % SLIDE_COUNT;
         if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
             o->mode = 0;
             Vector2 d = GetMouseDelta();
@@ -130,8 +147,11 @@ static void controls(App *a, float dt) {
         else
             o->mode = 0;
     }
-    if (o->mode == 6)
-        target = node_pos(c->cases[a->incident].node);
+    // Keep the central crossing above the lesson or presentation controls.
+    if (!a->hidden && !o->mode && (a->present || (a->learnMode == 1 && !a->page))) {
+        float shift = dist * .115f;
+        target = Vector3Add(target, V(sinf(o->yaw) * shift, 0, cosf(o->yaw) * shift));
+    }
     a->camera = (Camera){Vector3Add(target, V(sinf(o->yaw) * cosf(pitch) * dist, sinf(pitch) * dist,
                                               cosf(o->yaw) * cosf(pitch) * dist)),
                          target, V(0, 1, 0), o->mode == 2 ? dist * .84f : 44,
@@ -229,11 +249,10 @@ int main(int argc, char **argv) {
     }
     a->quality = 2;
     a->speed = 1;
-    a->overlay = true;
+    a->overlay = false;
     a->seed = 42;
     a->dest = 18;
     a->origin = 6;
-    a->severity = 4;
     a->sensitivity = 1;
     bool capture = argc > 1 && !strcmp(argv[1], "--capture");
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
@@ -265,26 +284,28 @@ int main(int argc, char **argv) {
             int q, m, e, scale = 0;
             char line[80];
             if (fgets(line, sizeof line, prefs) &&
-                sscanf(line, "PREF1 %1d %1d %1d %1d", &q, &m, &e, &scale) >= 3 && q <= 5 &&
-                m <= 1 && e <= 1) {
+                (sscanf(line, "PREF2 %1d %1d %1d %1d", &q, &m, &e, &scale) >= 3 ||
+                 sscanf(line, "PREF1 %1d %1d %1d %1d", &q, &m, &e, &scale) >= 3) &&
+                q <= 5 && m <= 1 && e <= 1) {
                 if (scale <= 2)
                     a->resolution.mode = scale;
                 a->quality = q;
                 a->reduced = m != 0;
-                a->overlay = e != 0;
+                a->overlay = line[4] == '2' && e != 0;
             }
             fclose(prefs);
         }
     }
-    reset(a, 0);
-    init(a->practice, 8, 5);
+    reset(a, CLASSROOM);
+    init(a->practice, 8, CLASSROOM);
     a->notice = 0;
     a->font = interface_font(32);
     a->bold =
         LoadFontEx(FileExists("C:/Windows/Fonts/segoeuib.ttf") ? "C:/Windows/Fonts/segoeuib.ttf"
                                                                : "C:/Windows/Fonts/segoeui.ttf",
                    36, NULL, 0);
-    if (a->bold.texture.id == GetFontDefault().texture.id) a->bold = interface_font(36);
+    if (a->bold.texture.id == GetFontDefault().texture.id)
+        a->bold = interface_font(36);
     SetTextureFilter(a->font.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(a->bold.texture, TEXTURE_FILTER_BILINEAR);
     build_world(&a->world, a->c);
@@ -350,6 +371,7 @@ int main(int argc, char **argv) {
                 TakeScreenshot("overview.png");
                 break;
             case 9:
+                a->more = true;
                 a->page = 11;
                 a->lab = 6;
                 a->entry = 4;
@@ -358,6 +380,7 @@ int main(int argc, char **argv) {
                 TakeScreenshot("lab.png");
                 break;
             case 12:
+                a->more = false;
                 a->page = 2;
                 SetWindowSize(1280, 720);
                 break;
@@ -365,21 +388,18 @@ int main(int argc, char **argv) {
                 TakeScreenshot("traffic.png");
                 break;
             case 16:
-                reset(a, 4);
-                focus(a, 11);
-                a->page = 5;
-                a->kind = FIRE;
-                command(a->c, HOUR, 0, 19, 0);
-                a->notice = 0;
-                for (int j = 0; j < 120; j++)
+                a->page = 0;
+                SetWindowSize(1100, 680);
+                for (int j = 0; j < 55; j++)
                     step(a->c);
                 break;
             case 19:
-                TakeScreenshot("fire.png");
+                TakeScreenshot("small-home.png");
+                SetWindowSize(1280, 720);
                 break;
             case 20:
                 a->present = true;
-                a->slide = 13;
+                a->slide = 2;
                 break;
             case 22:
                 TakeScreenshot("talk.png");
@@ -387,7 +407,7 @@ int main(int argc, char **argv) {
             case 24:
                 a->present = false;
                 a->page = 0;
-                reset(a, 1);
+                reset(a, BUSY_TRAFFIC);
                 a->quality = 1;
                 a->notice = 0;
                 stamp = GetTime();
@@ -406,8 +426,9 @@ int main(int argc, char **argv) {
                 TakeScreenshot("night.png");
                 break;
             case 79:
-                reset(a, 9);
+                reset(a, CLASSROOM);
                 a->notice = 0;
+                a->more = true;
                 a->page = 7;
                 a->orbit = (Orbit){.mode = 1, .dist = 640};
                 break;
@@ -415,14 +436,11 @@ int main(int argc, char **argv) {
                 TakeScreenshot("navigation.png");
                 break;
             case 83:
-                a->page = 4;
-                focus(a, 6);
-                a->orbit.dist = 108;
-                a->orbit.yaw = .7f;
-                a->orbit.pitch = .82f;
+                a->page = 0;
+                a->orbit = (Orbit){.yaw = .78f, .pitch = .732f, .dist = 78};
                 break;
             case 86:
-                TakeScreenshot("medical.png");
+                TakeScreenshot("tools.png");
                 break;
             case 87:
                 a->page = 11;
@@ -435,7 +453,7 @@ int main(int argc, char **argv) {
             case 91:
                 a->page = 0;
                 a->sandbox = false;
-                reset(a, 1);
+                reset(a, BUSY_TRAFFIC);
                 a->notice = 0;
                 for (int i = 0; i < 1100; i++)
                     step(a->c);
@@ -444,6 +462,7 @@ int main(int argc, char **argv) {
                 TakeScreenshot("history.png");
                 break;
             case 95:
+                a->more = false;
                 a->page = 10;
                 break;
             case 98:
@@ -452,7 +471,7 @@ int main(int argc, char **argv) {
             case 99:
                 a->page = 0;
                 a->hidden = true;
-                reset(a, 0);
+                reset(a, CLASSROOM);
                 a->elapsed = 5;
                 break;
             case 102:
@@ -460,6 +479,7 @@ int main(int argc, char **argv) {
                 break;
             case 103:
                 a->hidden = false;
+                a->more = true;
                 a->page = 12;
                 break;
             case 106:
@@ -475,14 +495,14 @@ int main(int argc, char **argv) {
                 TakeScreenshot("queue.png");
                 break;
             case 112:
-                reset(a, 1);
+                reset(a, BUSY_TRAFFIC);
                 a->page = 0;
                 a->quality = 1;
                 a->notice = 0;
                 a->resolution.mode = 2;
                 break;
             case 115:
-                reset(a, 1);
+                reset(a, BUSY_TRAFFIC);
                 a->notice = 0;
                 stamp = GetTime();
                 break;
@@ -536,15 +556,25 @@ int main(int argc, char **argv) {
                 TakeScreenshot("orbit.png");
                 break;
             case 211:
-                a->hidden=false; a->page=0; a->present=false; a->learnMode=1; a->learnStep=0;
+                reset(a, CLASSROOM);
+                a->notice = 0;
+                a->more = false;
+                a->hidden = false;
+                a->page = 0;
+                a->present = false;
+                a->learnMode = 1;
+                a->learnStep = 0;
                 break;
             case 214:
                 TakeScreenshot("learn-tour.png");
-                a->learnMode=2; a->learnFollow=true;
+                a->learnMode = 2;
+                a->learnFollow = true;
                 break;
             case 217:
                 TakeScreenshot("learn-events.png");
-                a->learnMode=3; a->quizIndex=0; a->quizAnswer=2;
+                a->learnMode = 3;
+                a->quizIndex = 0;
+                a->quizAnswer = 2;
                 break;
             case 220:
                 TakeScreenshot("learn-viva.png");
@@ -564,7 +594,7 @@ int main(int argc, char **argv) {
     if (!capture) {
         FILE *prefs = fopen("settings.ast", "w");
         if (prefs) {
-            fprintf(prefs, "PREF1 %d %d %d %d\n", a->quality, a->reduced, a->overlay,
+            fprintf(prefs, "PREF2 %d %d %d %d\n", a->quality, a->reduced, a->overlay,
                     a->resolution.mode);
             fclose(prefs);
         }

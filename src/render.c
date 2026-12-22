@@ -444,7 +444,7 @@ void render(App *a) {
         }
         draw_vehicle(a, p, pos, ang, distance);
     }
-    for (int i = 0; i < PEOPLE; i++) {
+    for (int i = 0; !classroom(c->preset) && i < PEOPLE; i++) {
         Person p = c->people[i];
         Vector3 pos = node_pos(p.node), dir = V(1, 0, 0);
         if (p.next >= 0) {

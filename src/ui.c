@@ -15,15 +15,35 @@
 #define GOLD2 RGB(0xffc067)
 #define W GetScreenWidth()
 #define H GetScreenHeight()
-static const char *const names[] = {"Overview",  "Live city",     "Traffic",      "Response",
-                                    "Hospitals", "Fire & rescue", "Evacuation",   "Navigation",
-                                    "Sensors",   "Transit",       "Analytics",    "DSA laboratory",
-                                    "Scenarios", "Timeline",      "Presentation", "Settings"};
+static const char *const names[] = {[0] = "Home",
+                                    [1] = "Cars",
+                                    [2] = "Traffic lights",
+                                    [7] = "Route",
+                                    [10] = "Traffic trends",
+                                    [11] = "Data structures",
+                                    [12] = "Save and load",
+                                    [13] = "Activity log",
+                                    [14] = "Presentation",
+                                    [15] = "Settings",
+                                    [16] = "Extra tools"};
+// The first six buttons stay in place when the extra tools are shown.
+static const int pages[] = {0, 2, 10, 14, 15, 16, 1, 7, 11, 12, 13};
+static int rail_count(const App *a) {
+    return a->more ? (int)(sizeof pages / sizeof pages[0]) : 6;
+}
+int rail_index(const App *a, int page) {
+    for (int i = 0; i < rail_count(a); ++i)
+        if (pages[i] == page)
+            return i;
+    return 5;
+}
+int rail_gap(const App *a) {
+    int gap = (H - 76) / rail_count(a);
+    return gap > 86 ? 86 : gap;
+}
 static const char *const modes[] = {"Fixed", "Adaptive", "Manual EW", "Manual NS"};
 static const char *const qualities[] = {"Low",  "Performance", "Balanced",
                                         "High", "Ultra",       "Cinematic"};
-static const char *const camera_names[] = {"Orbit",  "Top view",  "Isometric", "Street",
-                                           "Follow", "Cinematic", "Incident"};
 static bool hit(int x, int y, int w, int h) {
     return CheckCollisionPointRec(GetMousePosition(), (Rectangle){x, y, w, h});
 }
@@ -152,73 +172,49 @@ static void chart(App *a, int x, int y, int w, int h) {
     DrawCircleV(prev, 3, BLUE2);
 }
 static void dashboard(App *a) {
-    City *c = a->c;
-    Metrics *m = &c->stats;
-    int y = H - 156, x = 92, b = W * .247f, d = W * .526f, e = W * .764f;
-    rect(74, y, W - 74, 156, NAV);
-    rect(74, y, W - 74, 1, LINE);
-    for (int i = 0; i < 4; i++) {
-        int left = i == 0 ? 83 : i == 1 ? b : i == 2 ? d : e;
-        int right = i == 0 ? b : i == 1 ? d : i == 2 ? e : W;
-        tile(left, y + 9, right - left - 8, 138, PANEL);
-        rect(left + 13, y + 40, right - left - 34, 1, LINE);
-    }
-    label(a, x + 5, y + 15, 15, "District network", TEXT);
-    label(a, b - 77, y + 16, 13, F("%d / %d", m->sensors, N), MINT);
-    graph(a, c, x + 18, y + 55, b - x - 53, 77, false);
-    label(a, b + 15, y + 15, 15, "Traffic flow", TEXT);
-    label(a, b + 15, y + 47, 28, F("%d", c->fleet.n), TEXT);
-    label(a, b + 15, y + 81, 14, "Vehicles", MUTED);
-    label(a, b + 15, y + 114, 14, F("%d trips", m->done), MINT);
-    int middle = b + (d - b) * .45f;
-    label(a, middle, y + 47, 28, F("%.1f s", m->wait / (c->fleet.n ? c->fleet.n : 1)), TEXT);
-    label(a, middle, y + 81, 14, "Mean wait", MUTED);
-    label(a, middle, y + 114, 14, F("%d crossings", c->flow), BLUE2);
-    label(a, d + 15, y + 15, 15, "Stopped vehicles", TEXT);
-    label(a, e - 59, y + 15, 15, F("%d", m->queued), BLUE2);
-    chart(a, d + 15, y + 51, e - d - 39, 62);
-    label(a, d + 15, y + 120, 13, "-120 s", MUTED);
-    label(a, e - 55, y + 120, 13, "Now", MUTED);
-    label(a, e + 15, y + 15, 15, "Response capacity", TEXT);
-    const char *title[] = {"Ambulances", "Fire engines", "Hospital beds"};
+    const City *c = a->c;
+    const int y = H - 112, w = (W - 96) / 3;
+    const int values[] = {c->fleet.n, stopped(c), c->light[a->node].passed};
+    const char *titles[] = {"Cars in the demo", "Stopped now",
+                            F("Crossings at junction %d", a->node)};
+    const char *captions[] = {"The same cars keep coming back.",
+                              "Counts stopped cars on all roads.",
+                              "Each pass counts, even by the same car."};
+    const Color colors[] = {BLUE2, GOLD2, MINT};
+    rect(74, y, W - 74, 112, NAV);
     for (int i = 0; i < 3; i++) {
-        int n = i < 2 ? m->available[i]
-                      : c->hosp[0].beds + c->hosp[1].beds - c->hosp[0].used - c->hosp[1].used -
-                            c->hosp[0].reserved - c->hosp[1].reserved;
-        int total = i == 2 ? c->hosp[0].beds + c->hosp[1].beds : 0;
-        if (i < 2) {
-            EACH(p, c) if (c->car[p].kind == AMBULANCE + i) total++;
-        }
-        int row = y + 53 + i * 30;
-        label(a, e + 15, row, 15, title[i], MUTED);
-        int start = e + 125, len = W - start - 83;
-        if (len > 12) {
-            rect(start, row + 7, len, 4, LINE);
-            if (total)
-                rect(start, row + 7, len * n / total, 4, n ? MINT : GOLD2);
-        }
-        label(a, W - 71, row - 1, 15, F("%d / %d", n, total), n ? MINT : GOLD2);
+        int x = 88 + i * w;
+        tile(x, y + 8, w - 8, 96, PANEL);
+        label(a, x + 17, y + 17, 17, titles[i], TEXT);
+        label(a, x + 16, y + 37, 31, F("%d", values[i]), colors[i]);
+        label(a, x + 17, y + 78, 14, captions[i], MUTED);
     }
 }
+static const char *signal_tip(const Signal *s) {
+    if (s->phase == AMBER)
+        return "Amber ends this turn.";
+    if (s->phase == CLEAR)
+        return "Both sides wait for a moment.";
+    if (s->phase == WALK)
+        return "People can cross.";
+    return s->axis ? "North and south can go." : "East and west can go.";
+}
 static void overview(App *a) {
-    City *c = a->c;
-    Signal *s = &c->light[a->node];
-    int x = W - 275;
-    tile(x, 80, 255, 157, (Color){13, 23, 33, 242});
-    label(a, x + 15, 93, 18, "Signal control", TEXT);
-    label(a, x + 157, 95, 14, modes[c->mode], BLUE2);
-    rect(x + 14, 119, 226, 1, LINE);
+    Signal *s = &a->c->light[a->node];
+    int x = W - 281;
+    tile(x, 80, 262, 150, (Color){13, 23, 33, 242});
+    label(a, x + 16, 93, 19, "Traffic lights", TEXT);
+    label(a, x + 161, 96, 15, modes[a->c->mode], BLUE2);
+    rect(x + 16, 124, 230, 1, LINE);
     for (int i = 0; i < 2; i++) {
-        int y = 130 + i * 26, phase = s->axis == i ? s->phase : CLEAR;
+        int y = 134 + i * 27, phase = s->axis == i ? s->phase : CLEAR;
         Color col = phase == GO ? MINT : phase == AMBER ? GOLD2 : CORAL;
-        DrawCircle(x + 21, y + 8, 4, col);
-        label(a, x + 33, y, 15, i ? "North - South" : "East - West", TEXT);
-        label(a, x + 181, y, 15, phase == CLEAR || phase == WALK ? "Red" : phases[phase], col);
+        DrawCircle(x + 22, y + 9, 5, col);
+        label(a, x + 37, y, 16, i ? "North - South" : "East - West", TEXT);
+        label(a, x + 177, y, 16, phase == CLEAR || phase == WALK ? "Red" : phases[phase], col);
     }
-    label(a, x + 15, 184, 14, F("%.1f s in phase    /    %d passed", s->age * .1f, s->passed),
-          MUTED);
-    label(a, x + 15, 208, 13, s->why, BLUE2);
-    if (click(x, 80, 255, 157))
+    label(a, x + 16, 197, 15, signal_tip(s), TEXT);
+    if (click(x, 80, 262, 150))
         a->page = 2;
 }
 static void overlays(App *a) {
@@ -229,7 +225,7 @@ static void overlays(App *a) {
         if (v->e < 0 && v->kind < BUS)
             continue;
         Vector3 world = vehicle_pos(c, p, a->alpha, NULL);
-        if (Vector3Distance(world, a->camera.target) > 48 && !v->incident)
+        if (Vector3Distance(world, a->camera.target) > 48)
             continue;
         Vector2 pt = GetWorldToScreen(world, a->camera);
         int x = pt.x, y = pt.y, id = c->fleet.at[p].id;
@@ -238,6 +234,7 @@ static void overlays(App *a) {
             continue;
         if (click(x - 24, y - 26, 48, 46) && a->page == 0) {
             a->vehicle = id;
+            a->more = true;
             a->page = 1;
         }
         if (!a->overlay || n >= 8 || a->orbit.mode == 3)
@@ -252,22 +249,7 @@ static void overlays(App *a) {
         boxes[n++][1] = y;
         DrawLine(x, y - 11, x, y - 28, WHITE);
         tile(x - 44, y - 48, 88, 21, (Color){12, 24, 37, 218});
-        label(a, x - 39, y - 46, 14, F("#%d  %.0f km/h", id, v->speed * 3.6),
-              v->incident ? CORAL : TEXT);
-    }
-    for (int i = 0; i < CASES; i++) {
-        Incident v = c->cases[i];
-        if (!v.state || v.state == DONE)
-            continue;
-        Vector2 p = GetWorldToScreen(node_pos(v.node), a->camera);
-        if (p.x > 130 && p.x < W - 100 && p.y > 145 && p.y < H - 140) {
-            tile(p.x - 72, p.y - 65, 144, 28, RGB(0x9b363b));
-            label(a, p.x - 64, p.y - 60, 15, F("%s  /  J%d", events[v.type], v.node), WHITE);
-            if (click(p.x - 72, p.y - 65, 144, 28)) {
-                a->incident = i;
-                a->page = 3;
-            }
-        }
+        label(a, x - 39, y - 46, 14, F("#%d  %.0f km/h", id, v->speed * 3.6), TEXT);
     }
 }
 
@@ -301,7 +283,7 @@ static void inspector(App *a) {
     } while (0)
 #define BTN(str) button(a, x, y, 292, (str), false)
 #define NEXT y += 38
-    if (a->page > 0 && a->page < 10 && a->page != 4 && a->page != 7) {
+    if (a->page == 1 || (a->more && a->page == 2)) {
         int j = change(a, x, y, "Junction", i, 0, N - 1, 1);
         if (i != j)
             focus(a, j);
@@ -321,10 +303,7 @@ static void inspector(App *a) {
             ROW(F("#%d   %s    /    %.1f km/h", id, kinds[v.kind], 3.6 * v.speed));
             ROW(v.e < 0 ? F("At J%d    /    Goal J%d", v.node, v.dest)
                         : F("Road %d   /   Lane 1   /   Goal J%d", v.e, v.dest));
-            ROW(F("Wait %.1f s   /   %s", v.wait * .1,
-                  v.incident ? "Assigned"
-                  : v.e < 0  ? "Staged"
-                             : "In traffic"));
+            ROW(F("Wait %.1f s   /   %s", v.wait * .1, v.e < 0 ? "Staged" : "In traffic"));
             if (button(a, x, y, 140, "Follow", false)) {
                 a->vehicle = id;
                 a->orbit.mode = 4;
@@ -337,7 +316,7 @@ static void inspector(App *a) {
             act(a, SPAWN, CAR, i, a->dest);
         NEXT;
         if (BTN("Camera   /   cycle view"))
-            a->orbit.mode = (a->orbit.mode + 1) % 7;
+            a->orbit.mode = (a->orbit.mode + 1) % 6;
         NEXT;
         ROW("B   Save view       V   Recall");
         ROW("WASD   Pan      Right drag   Orbit");
@@ -345,37 +324,50 @@ static void inspector(App *a) {
         break;
     }
     case 2: {
-        ROW(F("%s    %s    /    %.1f s", s->axis ? "NS" : "EW", phases[s->phase], s->age * .1));
-        ROW(s->why);
-        if (BTN(F("Mode    /    %s", modes[c->mode])))
-            act(a, MODE, 0, (c->mode + 1) % 4, 0);
+        if (!a->more)
+            ROW(F("Junction %d", i));
+        ROW(signal_tip(s));
+        ROW(F("Cars stopped across the city     %d", stopped(c)));
         NEXT;
-        edit(a, x, y, "Green time (s)", PERIOD, 0, c->period, 5, 30, 1);
+        if (button(a, x, y, 142, "Adaptive lights", c->mode == 1) && !c->mode)
+            act(a, MODE, 0, 1, 0);
+        if (button(a, x + 150, y, 142, "Fixed timer", !c->mode) && c->mode)
+            act(a, MODE, 0, 0, 0);
         NEXT;
-        edit(a, x, y, "Traffic rate", DENSITY, 0, c->density, 0, 100, 5);
-        NEXT;
-        ROW(F("%d crossings   /   Priority %d", s->passed, s->priority));
-    } // Shared road editor
-    /* fall through */
-    case 7: {
-        if (a->page == 7) {
-            a->origin = change(a, x, y, "Origin", a->origin, 0, 24, 1);
-            NEXT;
-            a->dest = change(a, x, y, "Destination", a->dest, 0, 24, 1);
-            NEXT;
-            Array path;
-            int t = route(&c->g, a->origin, a->dest, false, &path, NULL),
-                m = route(&c->g, a->origin, a->dest, true, NULL, NULL);
-            ROW(t >= INF ? "No reachable route"
-                         : F("Least cost %.1f s   /   Shortest %d m", .1 * t, m));
-            if (BTN(a->distance ? "Show fastest route" : "Show shortest distance"))
-                a->distance = !a->distance;
-            NEXT;
-            if (BTN("Frame district")) {
-                a->orbit = (Orbit){.mode = 1, .dist = 635};
-            }
+        ROW(c->mode ? "Longer lines and longer waits" : "The timer sets the green time.");
+        ROW(c->mode ? "can change when green ends." : "Both directions take turns.");
+        if (!c->mode) {
+            edit(a, x, y, "Green seconds", PERIOD, 0, c->period, 5, 30, 1);
             NEXT;
         }
+        NEXT;
+        ROW("Restart with this many cars");
+        for (int j = 0; j < 3; j++) {
+            int preset = LIGHT_TRAFFIC + j;
+            if (button(a, x + j * 99, y, 94, presets[preset], c->preset == preset))
+                reset(a, preset);
+        }
+        NEXT;
+        ROW("Each run starts in adaptive mode.");
+        break;
+    }
+    case 7: {
+        a->origin = change(a, x, y, "Origin", a->origin, 0, 24, 1);
+        NEXT;
+        a->dest = change(a, x, y, "Destination", a->dest, 0, 24, 1);
+        NEXT;
+        Array path;
+        int t = route(&c->g, a->origin, a->dest, false, &path, NULL),
+            m = route(&c->g, a->origin, a->dest, true, NULL, NULL);
+        ROW(t >= INF ? "No reachable route"
+                     : F("Least cost %.1f s   /   Shortest %d m", .1 * t, m));
+        if (BTN(a->distance ? "Show fastest route" : "Show shortest distance"))
+            a->distance = !a->distance;
+        NEXT;
+        if (BTN("Frame district")) {
+            a->orbit = (Orbit){.mode = 1, .dist = 635};
+        }
+        NEXT;
         a->road = change(a, x, y, "Road ID", a->road, 0, E - 1, 1);
         NEXT;
         Road *r = &c->g.e[a->road];
@@ -391,128 +383,27 @@ static void inspector(App *a) {
         }
         break;
     }
-    case 3:
-    case 5:
-    case 6: {
-        if (BTN(F("Incident   /   %s", events[a->kind])))
-            a->kind = (a->kind + 1) % 5;
-        NEXT;
-        a->severity = change(a, x, y, "Severity", a->severity, 1, 5, 1);
-        NEXT;
-        if (BTN(F("Report at J%d", i)))
-            act(a, REPORT, a->kind, i, a->severity);
-        NEXT;
-        if (button(a, x, y, 143, "+ Ambulance", false))
-            act(a, SPAWN, AMBULANCE, i, i);
-        if (button(a, x + 149, y, 143, "+ Fire engine", false))
-            act(a, SPAWN, ENGINE, i, i);
-        NEXT;
-        if (a->page == 6) {
-            int count = 0;
-            for (int j = 0; j < PEOPLE; j++)
-                count += c->people[j].evac;
-            ROW(F("Safe %d / %d    /    zone J%d", c->shelters[0] + c->shelters[1], count,
-                  c->zone));
-            ROW(F("J4    %d/32       J20    %d/32", c->shelters[0], c->shelters[1]));
-            ROW(F("Reachable from J%d    %d/%d", i, explore(&c->g, i, false).n, N));
-        }
-        ROW(F("Pending %d    /    Resolved %d", c->pending.n, c->resolved));
-        for (int j = 0; j < CASES && y < H - 70; j++) {
-            Incident v = c->cases[j];
-            if (!v.state)
-                continue;
-            if (BTN(F("#%d   %s  J%d   /   %s", v.id, events[v.type], v.node, states[v.state]))) {
-                a->incident = j;
-                focus(a, v.node);
-                a->orbit.mode = 6;
-            }
-            NEXT;
-        }
-        break;
-    }
-    case 4:
-        for (int k = 0; k < 2; k++) {
-            Hospital h = c->hosp[k];
-            ROW(F("%s   /   J%d", k ? "South General" : "Meridian Medical", h.node));
-            ROW(F("%d occupied     %d reserved     %d waiting", h.used, h.reserved, h.waiting.n));
-            edit(a, x, y, "Beds", BEDS, k, h.beds, h.used + h.reserved, 99, 1);
-            NEXT;
-            if (button(a, x, y, 143, "Discharge", false))
-                act(a, DISCHARGE, k, 0, 0);
-            if (button(a, x + 150, y, 142, "Locate", false))
-                focus(a, h.node);
-            y += 60;
-        }
-        ROW(F("Total admissions     %d", c->admissions));
-        break;
-    case 8: {
-        Sensor *z = &c->sensors[i];
-        ROW(F("%d of %d counters online", c->stats.sensors, N));
-        ROW(z->failed || !z->samples ? "Reading unavailable"
-                                     : F("%d outbound vehicles", z->values[(z->samples - 1) % 60]));
-        for (int j = 0; j < 60 && j < z->samples; j++) {
-            int h = z->values[(z->samples - 1 - j) % 60] * 4;
-            rect(x + 280 - j * 4, y + 104 - h, 3, h, BLUE2);
-        }
-        y += 118;
-        if (BTN(z->failed ? "Restore sensor" : "Simulate failure"))
-            act(a, FAIL, i, !z->failed, 0);
-        NEXT;
-        ROW("Failed sensors use fixed timing.");
-        break;
-    }
-    case 9:
-        ROW("Line 1     J5  >  J12  >  J19");
-        ROW("Departure interval    30 s");
-        ROW("Capacity    30 riders");
-        for (int j = 0; j < 3; j++) {
-            if (BTN(F("J%d    /    %d waiting", busStop[j], c->stops[j].n)))
-                focus(a, busStop[j]);
-            NEXT;
-        }
-        ROW(F("%d passengers boarded", c->passengers));
-        ROW(F("%d active buses", c->stats.buses));
-        ROW(F("Active bus wait   %.1f s total", c->stats.busDelay * .1));
-        break;
     case 10: {
-        Metrics m = c->stats;
-        ROW(F("Active %d     /     Finished %d", m.vehicles, m.done));
-        ROW(F("Peak active wait     %.1f s", m.maxwait * .1));
-        ROW(m.done ? F("Mean trip     %.1f s", c->journey * .1 / m.done) : "Mean trip     --");
-        ROW(c->arrived ? F("Mean response     %.1f s", c->response * .1 / c->arrived)
-                       : "Mean response     --");
-        ROW(F("Last full minute    %d crossings", m.through));
-        ROW("Active wait   /   10 s bins to 50+");
-        for (int j = 0; j < 6; j++) {
-            int h = m.hist[j] * 93 / (c->fleet.n ? c->fleet.n : 1);
-            rect(x + 47 * j, y + 100 - h, 36, h, BLUE2);
-            label(a, x + 47 * j, y + 100, 14, F("%d", m.hist[j]), TEXT);
-        }
-        y += 127;
-        ROW("Busiest lanes");
-        for (int j = E - 1; j > E - 4; j--)
-            ROW(F("R%d     %d vehicles", m.rank[j] % 100, m.rank[j] / 100));
-        if (BTN("Export CSV, JSON and text"))
+        ROW(F("Cars in the demo     %d", c->fleet.n));
+        ROW(F("Stopped now          %d", stopped(c)));
+        ROW(F("Crossings at junction %d     %d", i, s->passed));
+        NEXT;
+        ROW("Cars stopped over time");
+        y += 16;
+        chart(a, x, y, 284, 96);
+        label(a, x, y + 103, 14, "2 minutes ago", MUTED);
+        label(a, x + 248, y + 103, 14, "Now", MUTED);
+        y += 137;
+        ROW("A higher line means more cars");
+        ROW("were stopped at that moment.");
+        NEXT;
+        if (BTN("Export results"))
             info(a, export_results(c) ? "Reports exported" : "Export failed");
         break;
     }
     case 12: {
-        if (BTN(F("%02d    %s    >", c->preset + 1, presets[c->preset])))
-            reset(a, (c->preset + 1) % 10);
-        NEXT;
-        a->seed = change(a, x, y, "Next seed", a->seed, 1, 99999, 1);
-        NEXT;
-        if (BTN("Restart with seed"))
-            reset(a, c->preset);
-        NEXT;
-        edit(a, x, y, "Traffic rate", DENSITY, 0, c->density, 0, 100, 5);
-        NEXT;
-        edit(a, x, y, "Truck share %", MIX, 0, c->mix, 0, 100, 5);
-        NEXT;
-        edit(a, x, y, "Time limit (s)", LIMIT, 0, c->limit, 0, 3600, 60);
-        NEXT;
-        if (BTN(c->autoEvents ? "Automatic incidents on" : "Automatic incidents off"))
-            act(a, AUTO_EVENTS, 0, !c->autoEvents, 0);
+        ROW(F("Starting size    %s", presets[c->preset]));
+        ROW("Change the car count in Traffic.");
         NEXT;
         if (BTN("Undo last configuration edit"))
             act(a, UNDO, 0, 0, 0);
@@ -520,16 +411,16 @@ static void inspector(App *a) {
         if (button(a, x, y, 140, "Save session", false))
             info(a, snapshot(c, "session.ast") ? "Session saved" : "Write failed");
         if (button(a, x + 150, y, 142, "Load session", false)) {
-            bool ok = restore(c, "session.ast");
+            bool ok = restore_classroom(c, "session.ast");
             if (ok) {
                 a->seed = c->seed;
                 a->paused = true;
                 a->alpha = 0;
             }
-            info(a, ok ? "Restored and paused" : "Missing or invalid session");
+            info(a, ok ? "Restored and paused" : "Choose a saved traffic demo");
         }
         NEXT;
-        ROW(F("Seed %u    /    %d edits", c->seed, c->count));
+        ROW("Saves to session.ast.");
         break;
     }
     case 13: {
@@ -584,15 +475,10 @@ static void inspector(App *a) {
         if (BTN(F("Sensitivity    %.1f", a->sensitivity)))
             a->sensitivity = a->sensitivity >= 2 ? .5f : a->sensitivity + .5f;
         NEXT;
-        ROW(F("%.1f fps    /    %.1f ms per frame", a->meanFrame > 0 ? 1.f / a->meanFrame : 0,
-              a->meanFrame * 1000));
-        ROW(F("Update %.3f ms    /    %d people", a->ms, PEOPLE));
-        ROW(F("%d static   /   %d vehicle triangles", a->world.visible, a->world.dynamic));
-        ROW(F("City state    %d KiB", (int)sizeof(City) / 1024));
-        ROW(!a->world.lit                                          ? "Basic material fallback"
-            : a->world.background.hdr && a->world.background.ready ? "HDR district   /   RGBA16F"
-            : a->world.background.ready ? "District cache   /   GLSL 1.20"
-                                        : "Direct lighting   /   GLSL 1.20");
+        if (a->more) {
+            ROW(F("%.1f frames per second", a->meanFrame > 0 ? 1.f / a->meanFrame : 0));
+            ROW(F("Simulation step    %.2f ms", a->ms));
+        }
         break;
     }
     }
@@ -615,7 +501,7 @@ static void laboratory(App *a) {
     Registry *r = &c->fleet;
     int x = 112, y = 195, b = W - 405, k = a->lab;
     const char *labs[] = {"Array", "FIFO", "Heap", "List", "Stack", "BST", "Graph"};
-    const char *why[] = {"Direct indexing",  "Arrival order",   "Highest severity first",
+    const char *why[] = {"Direct indexing",  "Arrival order",   "Cheapest route first",
                          "Stable handles",   "Last edit first", "Ordered ID lookup",
                          "Nonnegative costs"};
     const char *cost[] = {
@@ -681,39 +567,33 @@ static void laboratory(App *a) {
         if (button(a, x + 312, y + 34, 105, "Live", false))
             a->values.n = a->sorting.n = 0;
     } else if (k == 1) {
-        Queue *q = a->entry ? &c->hosp[0].waiting : &c->g.e[a->road].lane;
-        if (button(a, x, y, 210, a->entry ? "Patient FIFO J6" : F("Lane FIFO R%d", a->road), false))
-            a->entry = !a->entry;
+        a->road = change(a, x, y, "Road", a->road, 0, E - 1, 1);
+        Road *road = c->g.e + a->road;
+        Queue *q = &road->lane;
         label(a, x, y + 52, 17,
-              F("Front %d     Rear %d     Size %d / %d", q->front,
-                q->n ? (q->front + q->n - 1) % CAP : -1, q->n, CAP),
-              MINT);
+              F("J%d to J%d     %d cars     First in, first out", road->a, road->b, q->n), MINT);
         for (int j = 0; j < q->n; j++)
-            push(&list, a->entry ? item(q, j) : r->at[item(q, j)].id);
+            push(&list, r->at[item(q, j)].id);
         sequence(a, list, x, y + 96, 32);
-        if (a->sandbox && a->entry) {
-            if (button(a, x, y + 299, 124, "Enqueue", false))
-                enqueue(q, ++c->passengers);
-            if (button(a, x + 133, y + 299, 124, "Dequeue", false))
-                dequeue(q);
-        }
+        label(a, x, y + 305, 16, "Read left to right. The first car leaves first.", MUTED);
     } else if (k == 2) {
-        label(a, x, y, 17, F("Dispatch heap     %d waiting     lower key first", c->pending.n),
-              TEXT);
-        for (int j = 0; j < c->pending.n && j < 15; j++) {
+        Trace trace;
+        route(&c->g, a->origin, a->dest, false, &list, &trace);
+        a->entry =
+            change(a, x, y, "Route step", Clamp(a->entry, 0, trace.n - 1), 0, trace.n - 1, 1);
+        const Relax *z = &trace.step[a->entry];
+        label(a, x, y + 47, 17,
+              F("After J%d    /    %d entries in the route heap", z->node, z->count), MINT);
+        label(a, x, y + 79, 16, "Each number is a junction. The smallest cost is at the top.",
+              MUTED);
+        for (int j = 0; j < z->count && j < 15; j++) {
             int depth = (int)log2f(j + 1.f), n = 1 << depth,
-                u = x + (j - n + 1) * 536 / n + 268 / n, v = y + 62 + depth * 71;
+                u = x + (j - n + 1) * 536 / n + 268 / n, v = y + 128 + depth * 68;
             if (j)
-                DrawLine(u, v - 15, u + (j % 2 ? 268 / n : -268 / n), v - 56, BLUE2);
-            int idx = c->pending.v[j].id;
-            tile(u - 30, v - 15, 60, 30, SOFT);
-            label(a, u - 26, v - 9, 16, F("#%d / %d", c->cases[idx].id, c->pending.v[j].key),
-                  GOLD2);
+                DrawLine(u, v - 15, u + (j % 2 ? 268 / n : -268 / n), v - 53, BLUE2);
+            tile(u - 26, v - 15, 52, 30, SOFT);
+            label(a, u - 16, v - 9, 16, F("J%d", z->open[j]), GOLD2);
         }
-        if (a->sandbox && button(a, x, y + 315, 146, "Insert incident", false))
-            report(c, CRASH, 12, 1 + c->seq % 5);
-        if (a->sandbox && button(a, x + 155, y + 315, 152, "Raise last", false) && c->pending.n)
-            command(c, PRIORITY, c->pending.v[c->pending.n - 1].id, 5, 0);
     } else if (k == 3 || k == 5) {
         if (k == 3) {
             label(a, x, y, 16, "Active list     previous    <    ID    >    next", TEXT);
@@ -751,8 +631,8 @@ static void laboratory(App *a) {
     } else if (k == 4) {
         label(a, x, y, 17, F("Configuration history      top %d", peek(&c->history)), TEXT);
         sequence(a, c->history, x, y + 49, 32);
-        if (button(a, x, y + 285, 148, "Push density", false))
-            command(c, DENSITY, 0, (c->density + 10) % 101, 0);
+        if (button(a, x, y + 285, 148, "Change timer", false))
+            command(c, PERIOD, 0, c->period == 30 ? 5 : c->period + 1, 0);
         if (button(a, x + 156, y + 285, 148, "Pop and undo", false))
             command(c, UNDO, 0, 0, 0);
     } else {
@@ -821,11 +701,6 @@ static void laboratory(App *a) {
             detail = "FIFO ends    O(1) time and extra space";
             reason = "Preserve arrival order";
         }
-        if (!strcmp(o->fn, "offer") || !strcmp(o->fn, "extract") || !strcmp(o->fn, "rekey")) {
-            detail = !strcmp(o->fn, "rekey") ? "Search and heapify    O(n)    O(1)"
-                                             : "Binary heap    O(log n)    O(1)";
-            reason = "Schedule by severity and arrival";
-        }
         if (!strcmp(o->fn, "push") || !strcmp(o->fn, "pop")) {
             detail = "LIFO    O(1) time and extra space";
             reason = "Undo the latest edit";
@@ -846,75 +721,43 @@ static void laboratory(App *a) {
 }
 
 static void talk(App *a) {
-    const char *titles[] = {"ASTRA",
-                            "The problem",
-                            "Objectives",
-                            "Why travel time matters",
-                            "Fixed control",
-                            "Proposed system",
-                            "Architecture",
-                            "Data structures",
-                            "C17 implementation",
-                            "Live city",
-                            "Normal traffic",
-                            "Heavy traffic",
-                            "Adaptive signals",
-                            "Emergency dispatch",
-                            "Ambulance routing",
-                            "Blocked roads",
-                            "Hospital allocation",
-                            "Fire response",
-                            "DSA laboratory",
-                            "Results",
-                            "Limitations",
-                            "Conclusion"};
-    const char *cue[] = {"One City. Infinite Intelligence.",
-                         "How can a dispatcher move through a busy district?",
-                         "Keep traffic ordered and find a reachable unit.",
-                         "The closest unit by distance may face a long queue.",
-                         "A timer alone cannot see waiting vehicles.",
-                         "Use live queue pressure and weighted routes.",
-                         "Both clients read the same fixed-step model.",
-                         "Trace a FIFO lane, a priority heap and the road graph.",
-                         "Integer handles link the registry to each lane.",
-                         "Select a junction on the map to inspect its state.",
-                         "Track the number of stopped vehicles.",
-                         "Compare active wait against the normal scenario.",
-                         "Read the demand and reason for the last phase change.",
-                         "Severity orders requests. Ties preserve arrival order.",
-                         "Choose the cheapest reachable ambulance.",
-                         "Remove an edge from the next route search.",
-                         "Reserve capacity before the patient leaves the scene.",
-                         "Water response reduces a bounded heat counter.",
-                         "Step through the real frontier in Dijkstra's algorithm.",
-                         "Read completed trips and response time in Analytics.",
-                         "This district uses simplified lanes and vehicle motion.",
-                         "One incident connects routing, scheduling and admission."};
-    int scene[] = {0, 0, 0, 0, 0, 0, 9, 5, 0, 0, 0, 1, 1, 5, 3, 6, 7, 4, 5, 9, 8, 9};
-    const char *file[] = {"city",       "response", "traffic",  "response",   "traffic",
-                          "city",       "city",     "ds",       "ds",         "city",
-                          "traffic",    "traffic",  "traffic",  "response",   "algorithms",
-                          "algorithms", "response", "response", "algorithms", "city",
-                          "traffic",    "response"};
+    const char *titles[SLIDE_COUNT] = {
+        "One junction, eight cars",      "A line of cars", "Taking turns", "A busier junction",
+        "Two ways to change the lights", "Read the result"};
+    const char *cue[SLIDE_COUNT] = {
+        "Two cars approach from each side. Watch the first car cross.",
+        "Cars stay in order. The car at the front gets the first chance to go.",
+        "Green lets cars go. Amber ends a turn. Both lights go red before the next turn.",
+        "Try twelve cars. Pause and count how many are stopped.",
+        "A timer uses a set time. Adaptive lights also consider the lines and how long cars wait.",
+        "Stopped is a count right now. Crossings add up each time a car passes."};
+    const char *prompt[SLIDE_COUNT] = {
+        "Ask how many cars approach from four sides with two cars each.",
+        "Point to two cars in one lane. Ask which one can leave first.",
+        "Pause on amber and ask which direction will turn green next.",
+        "Compare the lines with the eight-car example at the same elapsed time.",
+        "Use the timer example here, then switch to adaptive in Traffic.",
+        "Ask why eight cars can make more than eight crossings."};
+    const int scene[SLIDE_COUNT] = {CLASSROOM,    CLASSROOM, CLASSROOM,
+                                    BUSY_TRAFFIC, CLASSROOM, CLASSROOM};
+    const char *file[SLIDE_COUNT] = {"city", "ds", "traffic", "city", "traffic", "traffic"};
     int n = a->slide;
     rect(76, H - 188, W - 76, 188, NAV);
     label(a, 106, H - 167, 15,
-          F("ASTRA    /    %02d of 22       %02d:%02d", n + 1, (int)a->slideTime / 60,
+          F("ASTRA    /    %02d of %d       %02d:%02d", n + 1, SLIDE_COUNT, (int)a->slideTime / 60,
             (int)a->slideTime % 60),
           BLUE2);
     label(a, 106, H - 136, 26, titles[n], TEXT);
     label(a, 106, H - 96, 18, cue[n], TEXT);
     if (button(a, 106, H - 51, 105, "Previous", false))
-        a->slide = (n + 21) % 22;
+        a->slide = (n + SLIDE_COUNT - 1) % SLIDE_COUNT;
     if (button(a, 219, H - 51, 99, "Next", true))
-        a->slide = (n + 1) % 22;
+        a->slide = (n + 1) % SLIDE_COUNT;
     if (button(a, 326, H - 51, 189, "Run demonstration", false)) {
+        a->source = false;
         reset(a, scene[n]);
-        if (n == 18) {
-            a->present = false;
-            a->page = 11;
-            a->lab = 6;
-        }
+        if (n == 4)
+            command(a->c, MODE, 0, 0, 0);
     }
     if (button(a, 524, H - 51, 132, "C source", a->source))
         a->source = !a->source;
@@ -926,10 +769,11 @@ static void talk(App *a) {
     }
     if (a->notes) {
         tile(100, 90, 735, 120, PANEL);
-        label(a, 116, 100, 16, F("Say: %s", cue[n]), TEXT);
+        label(a, 116, 100, 16, prompt[n], TEXT);
         label(a, 116, 125, 15, F("Show: %s. Discuss src/%s.c.", presets[scene[n]], file[n]), BLUE2);
-        label(a, 116, 150, 15, "Ask: Is this real data? No. The district is simulated in C.", MUTED);
-        label(a, 116, 175, 15, "Run demonstration resets the current city. Explain the visible state.", MUTED);
+        label(a, 116, 150, 15, "All cars and signals in this example are simulated.", MUTED);
+        label(a, 116, 175, 15,
+              "Run demonstration resets the current city. Explain the visible state.", MUTED);
     }
     if (a->source) {
         rect(88, 74, W - 102, H - 277, NAV);
@@ -948,7 +792,8 @@ static void talk(App *a) {
                 memcpy(line, cursor, count);
                 line[count] = 0;
                 cursor += len;
-                while (*cursor == '\r' || *cursor == '\n') cursor++;
+                while (*cursor == '\r' || *cursor == '\n')
+                    cursor++;
                 if (k++ < a->codeLine)
                     continue;
                 label(a, 114, 119 + 19 * row++, 15, line,
@@ -969,11 +814,12 @@ static void startup(App *a) {
     rect(0, y + 74, Clamp(t, 0, 1) * W, 2, BLUE2);
     logo(x - 137, y - 59, 2.6f);
     label(a, x - 34, y - 59, 55, "ASTRA", TEXT);
-    label(a, x - 109, y + 26, 18, "One City. Infinite Intelligence.", MINT);
+    label(a, x - 109, y + 26, 18, "A traffic light simulation", MINT);
     label(a, x - 70, y + 104, 14, "Click to skip", MUTED);
 }
 void ui(App *a) {
-    suppress_ui_input(a->learnMode && GetMouseY() >= H - 264 && GetMouseX() >= 76);
+    suppress_ui_input(a->learnMode &&
+                      CheckCollisionPointRec(GetMousePosition(), learning_bounds(a)));
     if (a->elapsed < 1.35f && !a->reduced) {
         if (left_press() || GetKeyPressed())
             a->elapsed = 2;
@@ -989,9 +835,11 @@ void ui(App *a) {
         return;
     }
     City *c = a->c;
+    bool openedLearn = false;
     int w = W;
     if (!a->present && a->page == 0) {
-        overlays(a);
+        if (a->more || a->overlay)
+            overlays(a);
         dashboard(a);
         overview(a);
     }
@@ -1002,19 +850,11 @@ void ui(App *a) {
     logo(19, 15, 1.05f);
     label(a, 65, 14, 28, "ASTRA", TEXT);
     rect(178, 17, 1, 28, LINE);
-    label(a, 199, 12, 17, "Meridian District", TEXT);
-    label(a, 199, 33, 13, "SIMULATED DATA", BLUE2);
-    DrawCircle(373, 30, 4, a->paused ? GOLD2 : MINT);
-    label(a, 387, 20, 17, a->paused ? "Paused" : "Running", TEXT);
-    label(a, 482, 19, 19, F("%02d:%02d:%02d", hour(c), c->tick / 600 % 60, c->tick / 10 % 60),
-          TEXT);
-    if (w > 1160)
-        label(a, 604, 22, 15, weather[c->weather], MUTED);
-    if (button(a, w - 481, 16, 110,
-               F("%d %s", c->stats.active, c->stats.active == 1 ? "incident" : "incidents"),
-               c->stats.active > 0))
-        a->page = 3;
-    if (button(a, w - 360, 16, 75, "Find", false))
+    label(a, 199, 19, 18, "Traffic demo", TEXT);
+    DrawCircle(361, 30, 4, a->paused ? GOLD2 : MINT);
+    label(a, 375, 20, 17, a->paused ? "Paused" : "Running", TEXT);
+    label(a, 478, 20, 17, F("%02d:%02d", c->tick / 600, c->tick / 10 % 60), MUTED);
+    if (a->more && button(a, w - 360, 16, 75, "Find", false))
         a->search = true;
     if (button(a, w - 275, 16, 85, a->paused ? "Run" : "Pause", true))
         a->paused = !a->paused;
@@ -1026,14 +866,12 @@ void ui(App *a) {
         a->speed = a->speed == 8 ? 1 : a->speed * 2;
     if (button(a, w - 61, 16, 49, "F11", false))
         ToggleBorderlessWindowed();
-    const int pages[] = {0, 1, 2, 3, 7, 10, 11, 12, 13, 14, 15};
-    const char *shorts[] = {"Home", "City",  "Traffic", "Rescue", "Route", "Trends",
-                            "DSA",  "Build", "Log",     "Talk",   "Setup"};
-    int gap = (H - 76) / 11;
-    for (int i = 0; i < 11; i++) {
-        int y = 70 + i * gap;
-        bool on =
-            a->present ? i == 9 : (i == 3 ? a->page >= 3 && a->page <= 6 : a->page == pages[i]);
+    const char *shorts[] = {"Home", "Traffic", "Trends", "Talk", "Setup", a->more ? "Less" : "More",
+                            "Cars", "Route",   "DSA",    "Save", "Log"};
+    int gap = rail_gap(a), count = rail_count(a);
+    for (int i = 0; i < count; i++) {
+        int y = 70 + i * gap, page = pages[i];
+        bool on = a->present ? page == 14 : a->page == page;
         bool hot = hit(4, y, 64, gap);
         if (on || hot) {
             tile(6, y, 61, gap - 4, on ? RGB(0x183850) : SOFT);
@@ -1045,43 +883,50 @@ void ui(App *a) {
         if (i == 0)
             for (int j = 0; j < 4; j++)
                 rect(u - 9 + j % 2 * 11, v - 9 + j / 2 * 11, 8, 8, col);
-        if (i == 1 || i == 5)
+        if (page == 1 || page == 10)
             for (int j = 0; j < 3; j++)
                 rect(u - 10 + j * 8, v - (j == 1 ? 9 : j * 3), 5, 9 + (j == 1 ? 9 : j * 3), col);
-        if (i == 2) {
+        if (page == 2) {
             DrawRectangleLines(u - 6, v - 11, 13, 22, col);
             for (int j = -1; j < 2; j++)
                 DrawCircle(u, v + j * 6, 2, col);
         }
-        if (i == 3) {
-            rect(u - 3, v - 10, 6, 20, col);
-            rect(u - 10, v - 3, 20, 6, col);
-        }
-        if (i == 4 || i == 6) {
+        if (page == 16)
+            for (int j = -1; j <= 1; j++)
+                DrawCircle(u + 8 * j, v, 2.5f, col);
+        if (page == 7 || page == 11) {
             Vector2 p[] = {PT(u - 9, v + 7), PT(u, v - 8), PT(u + 9, v + 7)};
             DrawLineStrip(p, 3, col);
             for (int j = 0; j < 3; j++)
                 DrawCircleV(p[j], 3, col);
         }
-        if (i == 7 || i == 10)
+        if (page == 12 || page == 15)
             for (int j = -1; j <= 1; j++) {
                 rect(u - 10, v + 7 * j, 20, 1, col);
                 DrawCircle(u + j * 5, v + 7 * j, 3, col);
             }
-        if (i == 8)
+        if (page == 13)
             for (int j = -1; j <= 1; j++)
                 rect(u - 9, v + 6 * j, 18, 2, col);
-        if (i == 9)
+        if (page == 14)
             DrawTriangle(PT(u - 6, v - 9), PT(u - 6, v + 10), PT(u + 9, v), col);
         label(a, 36 - width(a, 14, shorts[i]) / 2, v + 13, 14, shorts[i], col);
         if (hot && left_press()) {
-            a->present = i == 9;
-            a->page = i == 9 ? 0 : pages[i];
+            if (page == 16) {
+                a->more = !a->more;
+                if (!a->more && rail_index(a, a->page) == 5)
+                    a->page = 0;
+                continue;
+            }
+            a->present = page == 14;
+            if (a->present)
+                a->learnMode = 0;
+            a->page = a->present ? 0 : page;
+            if (a->present)
+                a->slide = 0;
             a->slideTime = 0;
             a->scroll = 0;
             a->source = false;
-            if (i == 3)
-                a->kind = CRASH;
         }
     }
     if (a->present) {
@@ -1092,34 +937,32 @@ void ui(App *a) {
     else {
         if (a->page > 0) {
             inspector(a);
-            const int more[] = {4, 5, 6, 8, 9};
-            for (int j = 0; j < 5; j++)
-                if (button(a, 94 + j * 112, 80, 104, names[more[j]], a->page == more[j])) {
-                    a->page = more[j];
-                    if (j < 3)
-                        a->kind = j == 1 ? FIRE : FLOOD;
-                }
         } else {
-            tile(94, 80, 227, 60, (Color){12, 23, 36, 235});
-            rect(94, 89, 3, 41, BLUE2);
-            label(a, 108, 88, 19, F("J%02d   /   %.18s", a->node, presets[c->preset]), TEXT);
-            label(a, 108, 115, 14,
-                  F("%s view     %d sensors online", camera_names[a->orbit.mode], c->stats.sensors),
-                  MUTED);
+            tile(94, 80, 206, 62, (Color){12, 23, 36, 235});
+            rect(94, 89, 3, 43, BLUE2);
+            label(a, 108, 88, 19, F("Junction %d", a->node), TEXT);
+            label(a, 108, 116, 15, "Simulated traffic", BLUE2);
         }
-        int y = H - (a->page ? 54 : 202);
+        int y = H - (a->page ? 54 : 157);
         if (button(a, 96, y, 95, "Reset", false))
             reset(a, c->preset);
-        if (button(a, 199, y, 103, "Camera", false))
-            a->orbit.mode = (a->orbit.mode + 1) % 7;
-        if (button(a, 310, y, 105, "Labels", a->overlay))
-            a->overlay = !a->overlay;
-        if (button(a, 423, y, 108, "Full view", false)) {
-            a->hidden = true;
-            info(a, "H restores the interface");
+        if (button(a, 199, y, 124, "Learn ASTRA", false)) {
+            a->learnMode = 1;
+            openedLearn = true;
+            a->learnStep = 0;
         }
-        if (a->page > 0 && GetMouseX() > 75 && GetMouseX() < W - 340 && GetMouseY() > 120 &&
-            GetMouseY() < H - 72 && left_press()) {
+        if (a->more) {
+            if (button(a, 331, y, 103, "Camera", false))
+                a->orbit.mode = (a->orbit.mode + 1) % 6;
+            if (button(a, 442, y, 105, "Labels", a->overlay))
+                a->overlay = !a->overlay;
+            if (button(a, 555, y, 108, "Full view", false)) {
+                a->hidden = true;
+                info(a, "H restores the interface");
+            }
+        }
+        if ((a->page == 1 || a->page == 7 || (a->page == 2 && a->more)) && GetMouseX() > 75 &&
+            GetMouseX() < W - 340 && GetMouseY() > 120 && GetMouseY() < H - 72 && left_press()) {
             Ray ray = GetScreenToWorldRay(GetMousePosition(), a->camera);
             if (ray.direction.y < -.01f) {
                 Vector3 pos = Vector3Add(
@@ -1152,6 +995,7 @@ void ui(App *a) {
             if (key_press(KEY_ENTER)) {
                 if (lookup(&c->fleet, id)) {
                     a->vehicle = id;
+                    a->more = true;
                     a->page = 1;
                     a->orbit.mode = 4;
                 } else
@@ -1163,7 +1007,7 @@ void ui(App *a) {
     }
     if (a->page != 11 && !a->present && GetMouseX() < 74 && GetMouseY() > 70) {
         int index = (GetMouseY() - 70) / gap;
-        if (index >= 0 && index < 11) {
+        if (index >= 0 && index < count) {
             const char *tip = names[pages[index]];
             tile(79, GetMouseY() - 19, width(a, 16, tip) + 22, 31, SOFT);
             label(a, 90, GetMouseY() - 13, 16, tip, TEXT);
@@ -1175,9 +1019,6 @@ void ui(App *a) {
         label(a, W / 2 - n / 2 + 20, 85, 16, a->message, WHITE);
     }
     suppress_ui_input(false);
-    if (a->learnMode) learning_ui(a);
-    else if (!a->present && !a->hidden && a->page == 0 && button(a, 540, H - 202, 125, "Learn ASTRA", false)) {
-        a->learnMode = 1;
-        a->learnStep = 0;
-    }
+    if (a->learnMode && !openedLearn)
+        learning_ui(a);
 }

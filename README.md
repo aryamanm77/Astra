@@ -1,36 +1,28 @@
 # ASTRA
-**Advanced Smart Traffic and Response Architecture**  
-One City. Infinite Intelligence.
 
-ASTRA models one fictional district in native C17. A directed road graph connects 25 junctions, two hospitals, emergency bases, bus stops and shelters. Every count comes from the local model. This is an educational demonstration. Do not use it to make real traffic, medical or emergency decisions.
+[Download ASTRA Setup for Windows x64](https://github.com/aryamanm77/Astra/releases/latest/download/ASTRA-Setup.exe)
 
-![Meridian District during a simulated morning rush](docs/screenshots/history.png)
+ASTRA is a native C17 traffic simulation. Start with eight cars at one junction. Watch the lights take turns, then explain how the same eight cars can make nine crossings.
 
-The [rendering upgrade](docs/rendering.md) includes the current measurements, visual comparisons and hardware fallbacks. Try **C** three times from the initial camera for the street view. In **Setup**, choose Rain and an evening start hour for reflected storefronts. **H** hides or restores the controls. The bundled academic report and slides retain their original screenshots and measurements from the first release.
+![Eight cars at junction 12](docs/screenshots/overview.png)
 
-Press **G** or click **Learn ASTRA** to open the guided tour, live event viewer and offline viva practice. Start reading [Project explained](PROJECT_EXPLAINED.md) and the [Beginner guide](BEGINNER_GUIDE.md). The printable [flowchart](SYSTEM_FLOWCHART.pdf) and [quick reference](PROJECT_QUICK_REFERENCE.pdf) accompany the guides.
+## Your first demonstration
 
-## Launch on Windows
+1. Run **ASTRA-Setup.exe** and open ASTRA. The installer includes the app, visual assets, learning materials and a separate academic terminal program. No ZIP is needed.
+2. Press **Space** to pause. Pick a lane and predict which car will move first. Press **Space** again.
+3. Watch **Cars in the demo**, **Stopped now** and **Crossings**. The same car can cross again.
+4. Open **Traffic** to try four, eight or twelve cars. Compare **Adaptive lights** with **Fixed timer**. **Trends** shows the stopped count over time.
+5. Press **G** for ten guided lessons or **P** for six presentation topics. **More** opens Cars, Route, DSA, Save and Log.
 
-1. Download **ASTRA.exe** from the latest release and double-click it. The Windows executable contains the fonts, shaders, textures and presentation source listings needed by the graphical application. Use the space bar to pause, the period key to advance 100 ms and **Talk** for the guided presentation. Close the window with its title-bar X or Alt+F4.
-2. Download **academic.exe** for the numbered terminal menu. The optional ZIP contains the project source, documentation and scenarios. Extract it to use these files.
+See the [beginner guide](BEGINNER_GUIDE.md), [one-minute script](DEMONSTRATION_SCRIPT.md), [project explanation](PROJECT_EXPLAINED.md), [flowchart](SYSTEM_FLOWCHART.pdf) and [quick reference](PROJECT_QUICK_REFERENCE.pdf).
 
-```powershell
-.\academic.exe --demo
-.\academic.exe scenarios\05.ast
-```
-
-The development workspace stores both executables in `dist/ASTRA`. The distribution runs without an IDE. The Windows x64 build uses a static C runtime and local Raylib. A working desktop OpenGL 2.1 driver is required for the 3D window. Use a 1280 by 720 or larger screen. The window has a minimum client area of 1100 by 680.
-
-## Try one incident
-
-Pause, open **Rescue**, select J12 and click **Report**. Open **DSA** and choose **Heap** to see the waiting incident. Select **Step tick**. The heap loses one entry when a unit is available. Return to **Rescue** to see the assigned route. Resume at 4x, inspect **Hospitals** and follow admissions. In **Build**, click the preset name to cycle scenarios. Switching presets and Reset discard the current run, so use Save session first when needed.
+The 3D app requires desktop OpenGL 2.1 and a minimum 1100 by 680 window. The Windows installer is self-signed, so Windows may show a publisher warning. The older academic scenarios, report, slides and their screenshots document the full-city project. They remain available for separate study. The desktop app loads traffic-only sessions.
 
 ## Project guide
 
 - [Controls and troubleshooting](docs/manual.md)
 - [Data structures, algorithms, state and file formats](docs/engineering.md)
-- [Faculty traceability, nine-minute walkthrough and viva](docs/evaluation.md)
+- [Original academic project evaluation](docs/evaluation.md)
 - [Verification status and open issues](docs/progress.md)
 - [Report](reports/ASTRA-report.pdf), [editable report](reports/ASTRA-report.docx) and [PowerPoint](reports/ASTRA.pptx)
 - [Release tests](benchmarks/tests.txt), [sanitizer tests](benchmarks/sanitizer.txt), [graphics](benchmarks/graphics.txt) and [terminal output](benchmarks/academic.txt)

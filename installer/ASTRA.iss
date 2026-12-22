@@ -1,7 +1,7 @@
 [Setup]
 AppId={{50F44B0E-F44D-44E8-8F19-80A6E3624E6D}
 AppName=ASTRA
-AppVersion=1.1.0
+AppVersion=1.2.0
 AppPublisher=ASTRA
 DefaultDirName={localappdata}\Programs\ASTRA
 DefaultGroupName=ASTRA

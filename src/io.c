@@ -48,7 +48,7 @@ static bool row(FILE *f, int *v, unsigned *seed) {
     }
     return true;
 }
-bool restore(City *c, const char *file) {
+static bool load_run(City *c, const char *file, bool traffic_only) {
     FILE *f = fopen(file, "r");
     if (!f)
         return false;
@@ -56,7 +56,8 @@ bool restore(City *c, const char *file) {
     unsigned seed;
     City *tmp = calloc(1, sizeof *tmp);
     bool ok = false;
-    if (!tmp || !row(f, h, &seed) || h[2] > 9 || h[3] > 360000 || h[4] > COMMANDS)
+    if (!tmp || !row(f, h, &seed) || h[2] >= PRESET_COUNT || (traffic_only && !classroom(h[2])) ||
+        h[3] > 360000 || h[4] > COMMANDS)
         goto finish;
     init(tmp, seed, h[2]);
     for (int i = 0; i < h[4]; i++) {
@@ -77,6 +78,12 @@ finish:
     free(tmp);
     fclose(f);
     return ok;
+}
+bool restore(City *c, const char *file) {
+    return load_run(c, file, false);
+}
+bool restore_classroom(City *c, const char *file) {
+    return load_run(c, file, true);
 }
 bool export_results(const City *c) {
     FILE *f = fopen("traffic.csv", "w");
@@ -103,19 +110,27 @@ bool export_results(const City *c) {
     f = fopen("summary.json", "w");
     if (!f)
         return false;
-    fprintf(f,
-            "{\"version\":1,\"simulated\":true,\"seed\":%u,\"tick\":%d,\"vehicles\":%d,"
-            "\"completed\":%d,\"resolved\":%d,\"admissions\":%d}\n",
-            c->seed, c->tick, c->fleet.n, c->stats.done, c->resolved, c->admissions);
+    if (classroom(c->preset))
+        fprintf(f, "{\"simulated\":true,\"cars\":%d,\"stopped\":%d,\"crossings_j12\":%d}\n",
+                c->fleet.n, stopped(c), c->light[12].passed);
+    else
+        fprintf(f,
+                "{\"version\":1,\"simulated\":true,\"seed\":%u,\"tick\":%d,\"vehicles\":%d,"
+                "\"completed\":%d,\"resolved\":%d,\"admissions\":%d}\n",
+                c->seed, c->tick, c->fleet.n, c->stats.done, c->resolved, c->admissions);
     if (fclose(f))
         return false;
     f = fopen("summary.txt", "w");
     if (!f)
         return false;
-    fprintf(f,
-            "ASTRA simulated data at %.1f s\n%d vehicles, %d stopped, %d trips completed\n%d "
-            "active incidents, %d resolved, %d admissions\n",
-            c->tick * .1, c->fleet.n, c->stats.queued, c->stats.done, c->stats.active, c->resolved,
-            c->admissions);
+    if (classroom(c->preset))
+        fprintf(f, "ASTRA traffic demo at %.1f s\n%d cars, %d stopped, %d crossings at J12\n",
+                c->tick * .1, c->fleet.n, stopped(c), c->light[12].passed);
+    else
+        fprintf(f,
+                "ASTRA simulated data at %.1f s\n%d vehicles, %d stopped, %d trips completed\n%d "
+                "active incidents, %d resolved, %d admissions\n",
+                c->tick * .1, c->fleet.n, c->stats.queued, c->stats.done, c->stats.active,
+                c->resolved, c->admissions);
     return fclose(f) == 0;
 }

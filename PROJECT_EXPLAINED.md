@@ -1,42 +1,24 @@
-# ASTRA explained
+# How ASTRA moves eight cars
 
-ASTRA is a fictional smart-city simulation and a C data structures project. It models 25 junctions, directed roads, vehicles, signals, incidents, emergency units and two hospitals. The desktop view shows the state that the C program calculates. It is for learning and demonstration. It does not control real roads or receive real sensor feeds.
+ASTRA is a C program that simulates traffic. The desktop app opens at junction 12 in a fictional grid of 25 junctions. The central question is simple. When two directions want to move, which one gets the next green light?
 
-## The problem
+## Follow a car
 
-Imagine an ambulance needs to reach an accident while several roads are crowded. The nearest ambulance by distance may have a slower route. The project combines a waiting list for incidents, a road map and simulated hospital capacity to demonstrate how a computer could organize that problem. Students, teachers and audiences learning about traffic can explore the ideas. Real dispatch requires verified data, safety engineering, medical oversight and much richer models.
+1. Two cars start on each of four roads. A lane works like a line at a shop. The first car in line gets the first chance to leave.
+2. Every tenth of a second the program checks the lights and the line. The front car needs green, a clear junction and room ahead.
+3. When a car enters the crossing, the program adds one to that junction's total. A car that reaches the far side heads back on its next trip.
+4. The app draws the new positions and shows three counts. Once a second it records how many cars are stopped for **Trends**.
 
-## How one incident moves through the program
+## Work through an example
 
-1. You select Rescue, a junction, a type and a severity, and press Report. `command()` validates the request and `report()` creates an incident record. It offers the case to a priority heap. Severity 5 receives key 0, the smallest and most urgent key.
-2. Each 100 ms tick, `step()` updates the model. `dispatch()` uses the priority queue and `allocate_units()` looks for a compatible, available unit. A route search estimates cost on open directed roads. A case that cannot be served waits for retry.
-3. The assigned unit follows roads in the same traffic model. Signals can consider an approaching emergency, but the unit still waits in the lane FIFO. Road closures affect subsequent route choices.
-4. At a medical scene, the model seeks a reachable hospital with free unreserved capacity. A reservation is made before transport. On arrival, occupancy and admissions increase and the case is resolved.
-5. `measure()` samples numbers for the dashboard. The renderer reads the `City` structure and positions the corresponding 3D objects. Animation interpolates between model updates. The renderer does not decide who gets a bed.
+Suppose eight cars are in the demo, three are stopped and the crossing count is five. If one stopped car moves through the junction and nothing else changes, the numbers become eight, two and six. Crossings count trips through the junction, so that total can grow beyond eight.
 
-The sequence takes multiple ticks. A heap entry may be assigned on the next tick, so pause before reporting if you want to observe it. The operation log contains selected events. It is not a complete recording of every internal instruction.
+## How the lights decide
 
-## Generated data
+With **Fixed timer**, the signal normally stays green for the chosen number of seconds. With **Adaptive lights**, the controller also checks how many cars are in the incoming lanes and how long the front cars have waited. Both modes allow a short amber interval and an all-red interval. The model has a minimum green time and a safeguard for a long wait.
 
-`init()` starts a reproducible pseudo-random sequence from a seed. C code uses that sequence for starting traffic and later arrivals. A fixed seed, preset and recorded commands enable replay for the same implementation. Sensors sample simulated lane occupancy. None of the traffic, people, patients or incidents are real.
+## Where to look next
 
-## What the buttons do
+Use **Learn ASTRA** for a guided example. In **More**, choose **DSA** and **FIFO** to see a lane as a line of car IDs. Choose **Route** to explore which roads connect two junctions. The city and its counts are simulated. This is a classroom example of simplified traffic rules.
 
-| Control | What you see | What happens in C |
-|---|---|---|
-| Pause / Run or Space | The clock stops or resumes | The main loop stops or resumes calling `step()` |
-| Step or period | One small update | One `step()` advances 0.1 simulated seconds |
-| Reset | A fresh preset begins | `init()` resets the City and seeded state |
-| Traffic | Signal and road controls | `command()` validates edits; the next tick applies model rules |
-| Rescue / Report | A new simulated incident | `report()` creates a case and offers it to the pending heap |
-| Hospitals | Bed counts and controls | Commands change capacity or discharge a simulated occupant |
-| Route | A road path and cost | `route()` searches the graph; a directed closure is skipped |
-| Trends / Export | Statistics and files | `export_results()` writes CSV, JSON and text in the working folder |
-| DSA / Practice copy | A separate sandbox | Operations apply to a second City instead of the live City |
-| Build / Save session | A replay file | `snapshot()` writes the seed, preset, tick and edits |
-| Talk | Guided topics | Presentation reads the same model and bundled C listings |
-| Learn ASTRA or G | Lessons, live records and practice | The learning panel reads existing state and the event ring |
-
-## Important limits
-
-Each direction has one FIFO, not separate turning lanes. Crossings and vehicle positions are approximations. Junction occupancy uses a timer. Simulated sensors are aggregate lane counts. Buildings and vehicles are stylized, and frame rate depends on the GPU. The BST is unbalanced. The log holds 512 selected operations and can wrap. Replay in Learn browses records and does not reverse the simulation. This application must not be used for actual traffic, medical or emergency decisions.
+The separate academic terminal program uses the same C library and retains its original scenarios. The Windows traffic demo loads only its own traffic sessions.

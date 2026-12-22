@@ -1,20 +1,17 @@
-# Beginner guide
+# Your first minute with ASTRA
 
-Start with the [project explanation](PROJECT_EXPLAINED.md). Download and run the Windows setup from the project release. Start ASTRA from the Start menu. The terminal-only `academic.exe` is installed with it.
+**Watch one junction.** Eight cars start on four roads. Each road has two cars. The lights decide which pair of roads gets a turn.
 
-## First five minutes
+1. Open **Home**. Press **Reset** and then **Pause**. Find the green light in the top right.
+2. Pick two cars in the same lane. Which one will go first? Choose **Run** to check. The front car gets the first chance to go.
+3. Watch the light turn amber. Both directions briefly show red before the next green.
+4. Read the three numbers. **Cars in the demo** is the size of the group. **Stopped now** counts cars at rest on roads anywhere in the simulation. **Crossings** adds one each time a car goes through the selected junction.
+5. Wait for the ninth crossing. How can eight cars cross nine times? The same cars come back.
 
-1. Watch the main intersection. Every car and number belongs to a fictional simulation.
-2. Click **Learn ASTRA** at the bottom of the city, or press **G**. Use Next and Previous. The blue outline points to the relevant navigation area. Go there opens the relevant section. The city remains interactive above the learning panel. Exit closes the panel.
-3. Press Space. The clock pauses. Press the period key once. Ten steps represent one simulated second. Press Space again.
-4. Open Traffic and inspect the green direction and reason. Try a different junction. Return Home.
-5. Pause. Open Rescue, choose an incident and click Report. Open DSA, then Heap. A pending incident is easier to see before stepping. Press Step tick. If a compatible unit and route exist, the incident can be assigned immediately.
-6. In Learn, choose Live events. Follow live shows the newest selected operation. Previous and Next browse the bounded log. Pause and Step tick control the city. Replay log browses recorded operations. Find case focuses an incident when the record identifies a current case. Browsing events does not rewind the model.
-7. Choose Viva practice. Each statement expects True or False. The answer and explanation are local and deterministic. The practice is a self-check, not free-text marking.
+## Try a second example
 
-## Language used in this project
+Choose **Traffic** and select **4 cars**, **8 cars** or **12 cars**. This starts a new run. Each side starts with one, two or three cars. Choose **Home** to watch the counts.
 
-A **variable** is a named value in memory. A **structure** groups related values, such as one vehicle's road and speed. A **function** is a named block of work. A **pointer** lets a function access a structure without copying the whole thing. A **tick** is one fixed update. A **graph** is a map of points and directed connections. A **queue** is a waiting line. A **heap** keeps the most urgent entry easy to find.
+**Adaptive lights** consider line length and waiting time. **Fixed timer** gives each direction a set green time. Compare the same number of cars for the same amount of simulated time. A single run cannot tell you which method works best everywhere.
 
-Read [C_CODE_WALKTHROUGH.md](C_CODE_WALKTHROUGH.md), then [DSA_EXPLAINED.md](DSA_EXPLAINED.md). Try one operation in the DSA laboratory after each section. The laboratory has its own replay of selected operations and a practice copy. Large lists are shown only up to the visible limit.
-
+Press **G** for guided practice or **P** for the six-part presentation. Press **Space** to pause or resume. Press **Esc** to return to Home.

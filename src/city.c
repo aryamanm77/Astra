@@ -3,10 +3,19 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <math.h>
-const char *const presets[] = {"Normal city",        "Morning rush",  "Evening congestion",
-                               "Medical emergency",  "Building fire", "Multiple emergencies",
-                               "Road closure",       "Bed shortage",  "Localized flood",
-                               "Integrated response"};
+const char *const presets[] = {"Normal city",
+                               "Morning rush",
+                               "Evening congestion",
+                               "Medical emergency",
+                               "Building fire",
+                               "Multiple emergencies",
+                               "Road closure",
+                               "Bed shortage",
+                               "Localized flood",
+                               "Integrated response",
+                               "4 cars",
+                               "8 cars",
+                               "12 cars"};
 const char *const kinds[] = {"Sedan", "SUV",       "Hatchback",   "Truck",  "Motorcycle",
                              "Bus",   "Ambulance", "Fire engine", "Police", "Rescue"};
 const char *const events[] = {"Accident", "Medical", "Building fire", "Obstruction", "Flood"};
@@ -81,6 +90,25 @@ void init(City *c, unsigned seed, int preset) {
     if (preset == 8)
         c->weather = 3;
     costs(c);
+    if (classroom(preset)) {
+        // Start on the four roads into J12. Opposite junctions add up to 24.
+        const int approaches[] = {11, 13, 7, 17};
+        c->autoEvents = c->density = 0;
+        c->period = 6;
+        for (int j = 0; j < 4; j++) {
+            int from = approaches[j], e = edge(&c->g, from, 12);
+            for (int k = 0; k <= preset - LIGHT_TRAFFIC; k++) {
+                int p = spawn(c, (j + k) % 3, from, 24 - from);
+                c->car[p].e = e;
+                c->car[p].pos = 81 - 12 * k;
+                c->car[p].speed = 5;
+                enqueue(&c->g.e[e].lane, p);
+            }
+        }
+        costs(c);
+        measure(c);
+        return;
+    }
     int bases[] = {6, 18, 8, 16, 7, 22};
     for (int i = 0; i < 6; i++)
         spawn(c, AMBULANCE + i / 2 + (i == 5), bases[i], bases[i]);
@@ -221,6 +249,10 @@ static bool setting(City *c, int op, int a, int b, bool remember) {
     return true;
 }
 bool command(City *c, int op, int a, int b, int d) {
+    if (classroom(c->preset) &&
+        (op == REPORT || op == PRIORITY || op == DISCHARGE || op == BEDS || op == AUTO_EVENTS ||
+         op == MIX || op == DENSITY || (op == SPAWN && a >= BUS)))
+        return false;
     if (c->count >= COMMANDS)
         return false;
     bool ok = false;
@@ -268,7 +300,7 @@ bool command(City *c, int op, int a, int b, int d) {
 void step(City *c) {
     c->tick++;
     int t = c->tick;
-    if (t % 10 == 0) {
+    if (!classroom(c->preset) && t % 10 == 0) {
         int roll = random_n(c, 100), type = random_n(c, 100), a = random_n(c, N),
             b = (a + 1 + random_n(c, N - 1)) % N;
         if (roll < c->density && c->fleet.n < 210)
@@ -293,20 +325,24 @@ void step(City *c) {
             int k = random_n(c, 5), node = random_n(c, N);
             report(c, k, node, 1 + random_n(c, 5));
         }
+    }
+    if (t % HZ == 0)
         costs(c);
-    }
-    for (int i = 0; i < 2; i++) {
-        Hospital *h = &c->hosp[i];
-        if (h->waiting.n && h->used + h->reserved < h->beds) {
-            int id = dequeue(&h->waiting);
-            h->used++;
-            c->admissions++;
-            note(c, "dequeue", id, h->used - 1, h->used, "Walk-in admitted at J%d", h->node);
+    if (!classroom(c->preset)) {
+        for (int i = 0; i < 2; i++) {
+            Hospital *h = &c->hosp[i];
+            if (h->waiting.n && h->used + h->reserved < h->beds) {
+                int id = dequeue(&h->waiting);
+                h->used++;
+                c->admissions++;
+                note(c, "dequeue", id, h->used - 1, h->used, "Walk-in admitted at J%d", h->node);
+            }
         }
+        dispatch(c);
     }
-    dispatch(c);
     traffic(c);
-    people(c);
+    if (!classroom(c->preset))
+        people(c);
     if (t % 10 == 0) {
         measure(c);
         for (int i = 0; i < N; i++) {
@@ -319,6 +355,11 @@ void step(City *c) {
             s->values[s->samples++ % 60] = n;
         }
     }
+}
+int stopped(const City *c) {
+    int n = 0;
+    EACH(p, c) if (c->car[p].e >= 0 && c->car[p].speed < .1f) n++;
+    return n;
 }
 void measure(City *c) {
     Metrics *m = &c->stats;
